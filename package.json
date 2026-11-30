@@ -1,0 +1,29 @@
+{
+  "name": "boot-nloot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Boot nLoot: pre-owned luxury and streetwear marketplace (plain HTML/CSS/JS storefront + Express API on Supabase)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file=.env server/dev.js",
+    "start": "node --env-file=.env server/dev.js",
+    "test": "node --env-file=.env --test --test-concurrency=1 --test-timeout=120000 \"tests/api/*.test.js\"",
+    "test:e2e": "node --env-file=.env tests/e2e/run.js",
+    "refresh-demo": "node --env-file=.env server/db/refresh-demo.js",
+    "rotate-demo-passwords": "node --env-file=.env server/db/rotate-demo-passwords.js",
+    "test:all": "npm test && npm run test:e2e",
+    "cleanup-test-data": "node --env-file=.env -e \"import('./server/db/dev-tools.js').then(async (t) => console.log(await t.cleanup()))\""
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "express": "^5.3.0",
+    "jose": "^6.2.18",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

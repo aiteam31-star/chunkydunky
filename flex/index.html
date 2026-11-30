@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flex Wall | Boot nLoot</title>
+<meta name="description" content="The Boot nLoot Flex Wall: collectors show off their best pre-owned pieces. Like, follow and tell an owner what you would pay. Demo marketplace, payments are simulated.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0b'/%3E%3Ctext x='32' y='43' font-size='30' font-family='Impact,Arial' font-weight='700' text-anchor='middle' fill='%23f1eee8'%3EnL%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/flex/flex.css">
+</head>
+<body class="fw-body">
+<a class="fw-skip" href="#fwMain">Skip to content</a>
+
+<header class="fw-head" id="fwHead">
+  <div class="fw-head-in">
+    <a class="logo" href="/" aria-label="Boot nLoot shop home">BOOT<em>n</em>LOOT</a>
+    <nav class="fw-nav" id="fwNav" aria-label="Flex Wall"></nav>
+    <div class="fw-auth" id="fwAuth"></div>
+  </div>
+</header>
+
+<main id="fwMain" class="fw-main" tabindex="-1">
+  <div class="fw-wrap">
+    <p class="fw-loading" role="status">Loading the Flex Wall&hellip;</p>
+    <noscript><p class="fw-note">The Flex Wall needs JavaScript. Please enable it to browse collections.</p></noscript>
+  </div>
+</main>
+
+<footer class="fw-foot">
+  <div class="fw-foot-in">
+    <a class="logo" href="/" aria-label="Boot nLoot shop home">BOOT<em>n</em>LOOT</a>
+    <nav aria-label="More from Boot nLoot">
+      <a href="/">Shop</a>
+      <a href="/#/auctions">Auctions</a>
+      <a href="/flex/">Flex Wall</a>
+    </nav>
+    <p>Demo marketplace. Payments are simulated and no real money moves. Quotes are conversations between collectors, not purchases.</p>
+  </div>
+  <div class="fw-foot-base"><span>&copy; 2026 Boot nLoot &middot; Demo only</span><span>Stock photography</span></div>
+</footer>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div id="fwModalRoot"></div>
+
+<script src="/vendor/supabase.js"></script>
+<script src="/bnl-client.js"></script>
+<script src="/flex/flex.js"></script>
+</body>
+</html>

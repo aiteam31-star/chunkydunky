@@ -1,0 +1,11 @@
+﻿# local / machine-specific
+.claude/settings.local.json
+Thumbs.db
+.DS_Store
+node_modules/
+*.log
+
+# secrets
+.env
+.env.local
+node_modules/

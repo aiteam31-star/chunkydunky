@@ -1,0 +1,7 @@
+# Not needed at runtime and should not be downloadable from the live site.
+.env
+.env.*
+tests
+docs
+server/db
+*.log

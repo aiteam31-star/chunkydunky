@@ -1,0 +1,226 @@
+/* Boot nLoot admin dashboard: page-specific styles on top of /shared/dash.css (same palette as the storefront). */
+
+/* ---------- accessibility basics ---------- */
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+.dash-side :focus-visible{outline-color:#fff}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline-offset:-1px}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:8px;top:-80px;z-index:100;background:#fff;color:#000;padding:9px 14px;border-radius:6px;font-weight:600;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+.skip-link:focus{top:8px}
+/* the kit's grey (#8a8a8e) is too light for small text on the off-white background: darker grey inside the content area and dialogs */
+.dash-main,.dmodal,.gate,.toasts{--grey:#5b5b60}
+[hidden]{display:none!important}
+
+/* ---------- gate ---------- */
+.gate-denied{color:var(--bad);margin-bottom:6px}
+
+/* ---------- shell tweaks ---------- */
+.dash-nav a:focus-visible{outline-offset:-2px}
+.dash-nav .count{min-width:20px;text-align:center}
+.mt{margin-top:16px}.mb{margin-bottom:12px}
+.page-head h1{overflow-wrap:anywhere}
+.crumbs{margin:-6px 0 10px;font-size:13px}
+.crumbs a{text-decoration:none;color:var(--grey)}.crumbs a:hover{color:var(--ink);text-decoration:underline}
+.meta-line{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;color:var(--grey);margin-top:4px}
+.hint-line{color:var(--grey);font-size:13px;margin:-8px 0 14px}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.nowrap{white-space:nowrap}
+.mono{font-family:var(--f-mono)}
+.btn:focus-visible{outline-offset:2px}
+.btn-link{color:inherit;cursor:pointer}
+.btn-link:hover{text-decoration-thickness:2px}
+.b-dark{background:var(--char);color:#fff}
+
+/* ---------- stats (overview) ---------- */
+a.stat{color:inherit;text-decoration:none;display:block;transition:border-color .15s,transform .15s}
+a.stat:hover{border-color:var(--ink)}
+.stat .stat-parts{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;font-size:12.5px;color:var(--grey)}
+.stat .stat-parts em{font-style:normal}
+.stat .stat-parts b{color:var(--ink);font-variant-numeric:tabular-nums}
+.stat .stat-parts .hot b{color:var(--warn)}
+.stat strong .cd{display:inline;font:inherit;letter-spacing:inherit;text-transform:none;color:inherit}
+.mon-stats{margin-bottom:14px}
+
+/* ---------- chart: plain CSS bars ---------- */
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:5px 12px;font-weight:600;font-size:13px}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline-offset:-3px}
+.bars{list-style:none;display:flex;align-items:flex-end;gap:clamp(3px,1vw,10px);height:190px;padding:0 2px;border-bottom:1px solid var(--line)}
+.bars li{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%}
+.bars .bv{font:700 11px var(--f-mono);min-height:14px;color:var(--ink);white-space:nowrap}
+.bars .bar{width:100%;max-width:44px;background:var(--grey-2);border-radius:3px 3px 0 0}
+.bars li.has .bar{background:var(--char)}
+.bars li{position:relative;padding-bottom:30px}
+.bars .bd{position:absolute;bottom:0;left:0;right:0;text-align:center;font:11px var(--f-mono);color:var(--grey);line-height:1.2}
+.bars .bd small{display:block;font-size:10px;min-height:12px}
+.chart-note{margin-top:12px;color:var(--grey);font-size:13px}
+@media(max-width:520px){.bars{height:170px}.bars .bv{font-size:9px}.bars .bd{font-size:10px}}
+
+/* ---------- tables ---------- */
+.dtable td small,.dtable td .who small{display:block;color:var(--grey);font-size:12px;line-height:1.35}
+.dtable td .who{min-width:0}
+.dtable td .who .t{font-weight:600;overflow-wrap:break-word}
+.dtable td a.t{text-decoration:none}.dtable td a.t:hover{text-decoration:underline}
+.dtable .cell-main{display:flex;align-items:center;gap:10px;min-width:180px}
+.dtable .cell-main .thumb{flex:none}
+.dtable .actions{gap:6px}
+.dtable td .stat-col{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.dtable td strong.bid{font-size:15px}
+.dtable code.act{font:12px var(--f-mono);background:var(--bg-2);padding:2px 6px;border-radius:4px;white-space:nowrap}
+.dtable .meta{font:12px var(--f-mono);color:var(--grey);overflow-wrap:anywhere;word-break:break-word}
+.dtable tr.click{cursor:pointer}
+.dtable tr.flash td{animation:flash 1.6s ease-out}
+@keyframes flash{0%{background:#f4e6c6}100%{background:transparent}}
+.thumb{object-fit:cover}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-bottom:14px}
+.toolbar .field{margin:0;min-width:150px}.toolbar .field.grow{flex:1 1 240px}
+.tabs button .tab-count{display:inline-block;margin-left:4px;font:700 11px var(--f-mono);background:var(--bg-2);border-radius:10px;padding:0 7px;color:var(--char)}
+.tabs button:focus-visible{outline-offset:-3px}
+.pager{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px;flex-wrap:wrap;font:12px var(--f-mono);color:var(--grey)}
+.pager-note{margin-top:10px;text-align:right;font:12px var(--f-mono);color:var(--grey)}
+.err-card h2{margin-bottom:6px}
+.card h2{font-size:18px}
+.card h3.sub,.dmodal-card h3.sub{font-size:14px;margin:12px 0 6px}
+.card-sum{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.card-sum::-webkit-details-marker{display:none}
+.card-sum h2{margin:0}
+details>.card-sum::after{content:'Show';font:700 11px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;border:1px solid var(--ink);border-radius:5px;padding:3px 8px}
+details[open]>.card-sum::after{content:'Hide'}
+details[open]>.card-sum{margin-bottom:14px}
+
+/* ---------- key/value lists ---------- */
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:8px 0}
+.kv dt{font:11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--grey);padding-top:3px}
+.kv dd{overflow-wrap:anywhere}
+.kv.wide{grid-template-columns:minmax(110px,max-content) 1fr}
+.addr{font-style:normal;line-height:1.5}
+.cover-big{max-width:360px;border-radius:8px;margin-top:12px}
+.hint{font-size:12px;color:var(--grey)}
+.hint.error-text{color:var(--bad)}
+
+/* ---------- product review dialog ---------- */
+.review{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-content:start}
+.gallery img{width:100%;max-width:380px;aspect-ratio:1;object-fit:contain;background:#ebe8e1;border-radius:8px}
+.review-name{font-size:22px;margin:2px 0 6px}
+.dmodal-actions{flex-wrap:wrap;align-items:center}
+.dmodal-actions #pmActs{margin-left:auto}
+
+/* ---------- forms ---------- */
+.cover-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.cover-prev{width:120px;height:80px;border:1px dashed var(--grey-2);border-radius:8px;display:grid;place-items:center;overflow:hidden;background:#fff;flex:none}
+.cover-prev img{width:100%;height:100%;object-fit:cover}
+.field input[type=file]{padding:6px;background:#fff}
+fieldset.field{border:0;padding:0;min-width:0}
+fieldset.field legend{font:11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--grey);padding:0;margin-bottom:6px}
+.img-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.img-tile{display:flex;flex-direction:column;gap:4px;align-items:center}
+.img-tile img{width:84px;height:84px;object-fit:contain;background:#ebe8e1;border-radius:8px}
+details.picker{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px;background:var(--card)}
+details.picker summary{cursor:pointer;font-weight:600}
+details.picker[open] summary{margin-bottom:10px}
+.pk-list{display:grid;gap:6px}
+.pk-item{display:flex;gap:10px;align-items:center;text-align:left;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px}
+.pk-item:hover:not([disabled]){border-color:var(--ink)}
+.pk-item[disabled]{opacity:.55;cursor:not-allowed}
+.pk-item small{display:block;color:var(--grey)}
+.chat-form{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+
+/* ---------- live monitor ---------- */
+.live-state{display:inline-flex;align-items:center;gap:8px;font:12px var(--f-mono);color:var(--grey)}
+.live-state .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);animation:pulse 1.6s ease-in-out infinite}
+.live-state.stale .dot{background:var(--bad);animation:none}
+.live-state.stale{color:var(--bad)}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
+
+/* ---------- negotiation thread ---------- */
+.thread-title{display:flex;gap:14px;align-items:center}
+.thread-title .thumb{width:64px;height:64px;flex:none}
+.msgs{list-style:none;display:flex;flex-direction:column;gap:10px;max-height:520px;overflow:auto;padding:4px 2px}
+.msgs .msg{max-width:min(620px,92%);border-radius:10px;padding:9px 12px;background:#fff;border:1px solid var(--line)}
+.msgs .msg.buyer{align-self:flex-start}
+.msgs .msg.seller{align-self:flex-end;background:var(--char);color:#fff;border-color:var(--char)}
+.msgs .msg.seller .msg-meta{color:#cfcfd2}
+.msgs .msg.system{align-self:center;max-width:100%;background:transparent;border:0;text-align:center;color:var(--grey);font-size:13px}
+.msgs .msg.system small{display:block}
+.msgs .msg-meta{font:11px var(--f-mono);color:var(--grey);margin-bottom:3px}
+.msgs .msg-meta .role{text-transform:uppercase;letter-spacing:.06em}
+.msgs .msg-amt{display:block;font-size:16px;margin-bottom:2px}
+.readonly-note{margin-top:14px;padding:10px 12px;border:1px dashed var(--grey-2);border-radius:8px;color:var(--grey);font-size:13px}
+
+/* ---------- motion preferences ---------- */
+@media(prefers-reduced-motion:reduce){
+  .live-state .dot,.dtable tr.flash td{animation:none}
+  a.stat{transition:none}
+}
+
+/* ---------- phones: tables become cards ---------- */
+@media(max-width:820px){
+  .dash-main{padding-top:18px}
+  .page-head h1{font-size:26px}
+  .review{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+  .dtable td .who .t{overflow-wrap:anywhere}
+  .gallery img{max-width:260px}
+  table.dtable.stack{min-width:0}
+  .dtable.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  .dtable.stack,.dtable.stack tbody{display:block}
+  .table-wrap{border:0;background:transparent}
+  .dtable.stack tr{display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:8px 4px;margin-bottom:10px}
+  .dtable.stack td{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;text-align:right;border-bottom:0;padding:6px 10px}
+  .dtable.stack td::before{content:attr(data-label);font:11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--grey);text-align:left;flex:none;padding-top:2px;max-width:42%}
+  .dtable.stack td[data-label=""]::before{display:none}
+  .dtable.stack td.num{text-align:right}
+  .dtable.stack td .who,.dtable.stack td .stat-col{align-items:flex-end;text-align:right}
+  .dtable.stack td .cell-main{min-width:0;text-align:left;justify-content:flex-start;flex-direction:row}
+  .dtable.stack td .cell-main .who{align-items:flex-start;text-align:left}
+  .dtable.stack td:first-child{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:4px}
+  .dtable.stack td:first-child::before{display:none}
+  .dtable.stack td .actions{justify-content:flex-end}
+  .dtable.stack td:last-child{padding-top:10px}
+  .dtable.stack tr.click:hover td{background:transparent}
+  .dmodal-card{padding:16px}
+  .kv{grid-template-columns:1fr}
+  .kv dt{padding-top:6px}
+  .toolbar .field{flex:1 1 140px}
+  .bars{height:160px}
+  .msgs .msg{max-width:100%}
+}
+@media(max-width:480px){
+  .dash-main{padding-left:16px;padding-right:16px}
+  .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stat strong{font-size:20px}
+  .page-head .row{width:100%}
+  .lifecycle .btn{flex:1 1 auto;justify-content:center}
+  .dash-side{gap:8px}
+  .dash-user{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;width:100%;margin-left:0}
+  .dash-user small{margin-bottom:0;flex:1 1 100%}
+}
+
+/* ---------- layout fixes found in testing ---------- */
+.badge{white-space:nowrap}
+.grid>.card+.card{margin-top:0}
+.grid.c2{align-items:start}
+.grid .dtable{min-width:0}
+.dash-main>*{min-width:0}
+.nums span{white-space:nowrap;display:block}
+/* dates and times never break across lines on desktop tables (data-label is set by enhance()) */
+.dtable td[data-label="Placed"],.dtable td[data-label="Joined"],.dtable td[data-label="Listed"],.dtable td[data-label="When"],.dtable td[data-label="Bought"],.dtable td[data-label="Last activity"],.dtable td[data-label="Starts"],.dtable td[data-label="Ends"],.dtable td[data-label="Time"]{white-space:nowrap}
+/* cards that live in separate wrappers need their own gap */
+.auction-page>div+div>.card{margin-top:16px}
+.auction-page>#aSettings>.card{margin-top:0}
+.thread-page>section.card{margin-top:16px}
+.card-sum .muted{margin-right:auto}
+.stat strong.small{font-size:17px;line-height:1.5;display:block;margin-top:6px}
+@media(max-width:820px){
+  .dash{grid-template-columns:minmax(0,1fr)}
+  .dash-side{min-width:0}
+  .dash-nav{min-width:0;scrollbar-width:thin}
+}
+@media(max-width:700px){
+  .dtable.stack td:first-child{justify-content:flex-start}
+  .dtable.stack td:first-child .who,.dtable.stack td:first-child .stat-col{align-items:flex-start;text-align:left}
+  .grid.c2{grid-template-columns:minmax(0,1fr)}
+}
