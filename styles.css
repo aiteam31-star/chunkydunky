@@ -263,15 +263,12 @@ main:focus{outline:none}
 .vstats em{font-style:normal;color:var(--gold)}
 .demo-note{font-family:var(--f-mono);font-size:10px;letter-spacing:.06em;color:var(--grey);text-transform:uppercase}
 
-/* ---------- AUCTION */
-.auction{position:relative;background:#070708;color:var(--bg);overflow:hidden;isolation:isolate}
-.auction::before{content:'';position:absolute;z-index:-1;left:50%;top:38%;width:1100px;height:1100px;transform:translate(-62%,-50%);background:radial-gradient(circle,rgba(201,169,97,.22),rgba(201,169,97,.04) 45%,transparent 68%);animation:glow 7s ease-in-out infinite alternate}
-.auction::after{content:'';position:absolute;z-index:-1;inset:0;background:repeating-linear-gradient(90deg,transparent 0 119px,rgba(255,255,255,.025) 119px 120px)}
-@keyframes glow{to{opacity:.55;transform:translate(-58%,-52%) scale(1.08)}}
+/* ---------- AUCTION (fallback if auction-ui.js is absent) */
+.auction{position:relative;background:var(--bg-2);color:var(--ink);overflow:hidden;border-block:1px solid var(--line)}
 .auc-head{text-align:center;margin-bottom:clamp(36px,5vw,64px)}
-.auc-head .eyebrow{color:var(--gold)}
-.auc-head h2{font-size:clamp(52px,11vw,170px);margin:14px 0 14px;background:linear-gradient(180deg,#f6ecd2,#b89149 70%,#8c6c2c);-webkit-background-clip:text;background-clip:text;color:transparent}
-.auc-head p{font-family:var(--f-serif);font-style:italic;font-size:clamp(22px,2.6vw,34px);color:#d9d2c0}
+.auc-head .eyebrow{color:#55555a}
+.auc-head h2{font-size:clamp(52px,10vw,140px);margin:14px 0 14px;color:var(--ink)}
+.auc-head p{font-family:var(--f-serif);font-style:italic;font-size:clamp(22px,2.6vw,34px);color:#55555a}
 .auc-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,5vw,80px);align-items:center;max-width:1300px;margin:0 auto}
 .auc-media{position:relative;aspect-ratio:1/1.05;border-radius:6px;overflow:hidden;background:#15151a;box-shadow:0 0 0 1px rgba(201,169,97,.35),0 50px 120px -30px rgba(201,169,97,.35)}
 .auc-media img{width:100%;height:100%;object-fit:contain;padding:12% 14% 16%;filter:drop-shadow(0 24px 40px rgba(0,0,0,.55))}
@@ -920,7 +917,7 @@ main:focus{outline:none}
 .skip-link{position:absolute;left:12px;top:-64px;z-index:2000;background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;font-weight:600;font-size:13px;letter-spacing:.06em;text-transform:uppercase;transition:top .2s}
 .skip-link:focus{top:10px}
 textarea:focus-visible,[tabindex="0"]:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.mobile-menu :focus-visible,.store-hero :focus-visible,.auction :focus-visible,.modal-card.dark :focus-visible,.footer :focus-visible,.stu-card :focus-visible,.order-banner :focus-visible,.announce :focus-visible{outline-color:var(--bg)}
+.mobile-menu :focus-visible,.store-hero :focus-visible,.modal-card.dark :focus-visible,.footer :focus-visible,.stu-card :focus-visible,.order-banner :focus-visible,.announce :focus-visible{outline-color:var(--bg)}
 [aria-busy="true"]{cursor:progress}
 button[aria-busy="true"]{opacity:.65}
 .kimg .wish:focus-visible{opacity:1}
@@ -942,7 +939,7 @@ button[aria-busy="true"]{opacity:.65}
 .state-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .state.error{border-color:rgba(196,35,30,.45)}
 .page-title{font-size:clamp(40px,6vw,84px);margin-bottom:22px}
-.auc-soon{text-align:center;color:var(--grey-2);font-family:var(--f-serif);font-style:italic;font-size:clamp(20px,2.4vw,28px)}
+.auc-soon{text-align:center;color:#55555a;font-family:var(--f-serif);font-style:italic;font-size:clamp(20px,2.4vw,28px)}
 
 /* ---------- forms (auth modal, seller application, checkout) */
 .field{display:block;margin:0 0 14px;min-width:0}

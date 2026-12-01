@@ -1,5 +1,5 @@
 /* ==========================================================
-   CHUNKY DUNKY: "Top collections"
+   CHUNKY DUNKY: "Flex Wall" leaderboard
    Ranked leaderboard of the community's best collectors, fed by GET /api/flex/top.
    Interface used by the storefront home page (app.js):  window.BNL_flex = { html(), init() }
      html()  -> markup of the section (loading skeleton, or the last result while it refreshes)
@@ -119,7 +119,7 @@
     return `
     <section class="section collections" id="collections" aria-labelledby="colHead">
       <div class="wrap">
-        <div class="sec-head reveal"><h2 class="display" id="colHead">Top <em>collections</em></h2><p>The community's best collectors, ranked by the total value of what they own.</p></div>
+        <div class="sec-head reveal"><h2 class="display" id="colHead">Flex <em>Wall</em></h2><p>The community's best collectors, ranked by the total value of what they own.</p></div>
         <ol class="col-list reveal" id="colList" ${cached ? '' : 'aria-busy="true"'}>${cached ? rows.map(rowHTML).join('') : skeletonHTML()}</ol>
         <div id="colMsg" aria-live="polite"></div>
         <div class="col-more reveal">

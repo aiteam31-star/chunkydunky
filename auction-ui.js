@@ -36,9 +36,104 @@
     }
     return res;
   }
-  const fmtWhen = (iso) => (iso ? new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
-  const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '');
+  const fmtWhen = (iso) => (iso ? new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }) : '');
+  const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
+  const fmtClockOnly = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase() : '');
+  const fmtWindow = (startIso, endIso) => (startIso && endIso ? `Opens ${fmtClockOnly(startIso)} · Closes ${fmtClockOnly(endIso)}` : '');
+  const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }) : '');
   const pad2 = (n) => String(n).padStart(2, '0');
+
+  function localDayKey(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  function comingSundayKey(nowMs) {
+    const d = new Date(nowMs);
+    const add = d.getDay() === 0 ? 0 : 7 - d.getDay();
+    const sun = new Date(d.getFullYear(), d.getMonth(), d.getDate() + add);
+    return `${sun.getFullYear()}-${pad2(sun.getMonth() + 1)}-${pad2(sun.getDate())}`;
+  }
+  function sortAuctions(list, nowMs) {
+    const sunKey = comingSundayKey(nowMs);
+    const rank = (x) => {
+      if (x.status === 'live') return 0;
+      if (x.status === 'scheduled') return localDayKey(x.starts_at) === sunKey ? 1 : 2;
+      return 3;
+    };
+    return [...list].sort((x, y) => {
+      const rx = rank(x), ry = rank(y);
+      if (rx !== ry) return rx - ry;
+      return x.status === 'ended'
+        ? Date.parse(y.starts_at) - Date.parse(x.starts_at)
+        : Date.parse(x.starts_at) - Date.parse(y.starts_at);
+    });
+  }
+  const SCHEDULE_LOTS = [
+    { id: 'preview-lot-1', position: 1, brand: 'Patek Philippe', title: 'Nautilus 5711 Stainless Steel', description: 'Blue dial, steel bracelet. Pre-owned with Horology Vault condition report.', image: 'assets/wear/p23.png', starting_bid: 2500000, min_increment: 50000, pass: 2500, auctionTitle: 'Sunday Grail Drop' },
+    { id: 'preview-lot-2', position: 1, brand: 'Rolex', title: 'Datejust 36 Gold, Blue Diamond Dial', description: 'Two-tone gold Datejust 36mm with factory blue diamond dial.', image: 'assets/wear/p21.png', starting_bid: 900000, min_increment: 25000, pass: 1500, auctionTitle: 'Next Sunday Drop' },
+    { id: 'preview-lot-3', position: 1, brand: 'Jordan', title: 'Air Jordan 1 Retro High OG "Chicago"', description: 'Iconic Chicago colourway, UK 9. Verified pre-owned, like-new condition.', image: 'assets/wear/p5.png', starting_bid: 25000, min_increment: 1000, pass: 500, auctionTitle: 'December 15 Drop' },
+    { id: 'preview-lot-4', position: 1, brand: 'Gucci', title: 'GG Canvas Zip Bomber', description: 'Archive monogram canvas bomber jacket, size L, like-new condition.', image: 'assets/intro/cut/2.png', starting_bid: 48000, min_increment: 2000, pass: 750, auctionTitle: 'Sunday Archive Drop' },
+    { id: 'preview-lot-5', position: 1, brand: 'Salvatore Ferragamo', title: 'Boxyz Woven Top-Handle Bag, Orange', description: 'Structured woven leather Boxyz top-handle bag with key lock.', image: 'assets/wear/p30.png', starting_bid: 38000, min_increment: 1500, pass: 500, auctionTitle: 'December 30 Finale' },
+  ];
+  function buildSchedulePreview(nowMs) {
+    const fixedDates = ['2026-12-06', '2026-12-13', '2026-12-15', '2026-12-20', '2026-12-30']
+      .map((ds) => ({ ds, start: Date.parse(`${ds}T11:00:00+05:30`), end: Date.parse(`${ds}T13:00:00+05:30`) }))
+      .filter((d) => d.end > nowMs);
+    const dates = [...fixedDates];
+    let cursor = new Date(nowMs);
+    const addDays = cursor.getDay() === 0 ? 0 : 7 - cursor.getDay();
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + addDays);
+    while (dates.length < 5) {
+      const ds = `${cursor.getFullYear()}-${pad2(cursor.getMonth() + 1)}-${pad2(cursor.getDate())}`;
+      const start = Date.parse(`${ds}T11:00:00+05:30`);
+      const end = Date.parse(`${ds}T13:00:00+05:30`);
+      if (end > nowMs && !dates.some((x) => x.ds === ds)) dates.push({ ds, start, end });
+      cursor.setDate(cursor.getDate() + 7);
+    }
+    return dates.slice(0, 5).map((d, idx) => {
+      const spec = SCHEDULE_LOTS[idx];
+      const starts_at = new Date(d.start).toISOString();
+      const ends_at = new Date(d.end).toISOString();
+      const lot = {
+        id: spec.id,
+        auction_id: `preview-auc-${idx + 1}`,
+        position: 1,
+        product_id: null,
+        title: spec.title,
+        brand: spec.brand,
+        description: spec.description,
+        images: [spec.image],
+        image: spec.image,
+        starting_bid: spec.starting_bid,
+        min_increment: spec.min_increment,
+        current_bid: null,
+        bid_count: 0,
+        min_next_bid: spec.starting_bid,
+        reserve_met: false,
+        ends_at,
+        status: 'open',
+        live_state: nowMs >= d.start ? 'live' : 'upcoming',
+        current_bidder_label: null,
+        i_am_leading: false,
+        final_price: null,
+      };
+      return {
+        id: `preview-auc-${idx + 1}`,
+        title: spec.auctionTitle,
+        description: `Opens at 11:00 am and closes at 1:00 pm (${fmtDay(starts_at)}). Reserve a pass to bid when the room opens.`,
+        cover_image: spec.image,
+        starts_at,
+        ends_at,
+        status: nowMs >= d.start ? 'live' : 'scheduled',
+        pass_token_amount: spec.pass,
+        lot_count: 1,
+        has_pass: false,
+        is_preview: true,
+        lots: [lot],
+      };
+    });
+  }
   const ICON = {
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -132,7 +227,7 @@
     for (const t of [...modals.keys()]) if (!modalRoot(t)) modals.delete(t);
     const token = 'bm' + (++modalSeq);
     modals.set(token, handlers || {});
-    openModal(`<div class="bauc-modal" data-bm="${token}">${inner}</div>`, true, 'bauc-mc');
+    openModal(`<div class="bauc-modal" data-bm="${token}">${inner}</div>`, false, 'bauc-mc');
     return { token, root: () => modalRoot(token), close() { closeModal(); modals.delete(token); } };
   }
   const onDocClick = (e) => {
@@ -181,9 +276,11 @@
     <section class="section bauc" id="auction" aria-labelledby="baucH">
       <div class="wrap">
         <header class="bauc-head">
-          <span class="eyebrow">Auctions · by invitation of the Vault</span>
-          <h2 class="display" id="baucH">The Auction Room</h2>
-          <p>Some pieces are too rare to have a fixed price.</p>
+          <div class="bauc-head-copy">
+            <span class="eyebrow">Auctions · Opens 11:00 am · Closes 1:00 pm</span>
+            <h2 class="display" id="baucH">Auction <em>Rooms</em></h2>
+          </div>
+          <p>Coming Sunday opens first, followed consecutively by four more upcoming drops with starting bids listed upfront.</p>
         </header>
         <div class="bauc-body" data-bauc-body aria-live="polite">
           <div class="bauc-loading" role="status"><span class="bauc-spin" aria-hidden="true"></span> Loading the next auction…</div>
@@ -212,7 +309,8 @@
     let alive = true;
     let auction = null;                 // featured auction (without lots)
     const lots = new Map();             // lotId -> Lot (public shape + live fields)
-    let others = [];                    // GET /auctions
+    let others = [];                    // GET /auctions (+ preview fallback if needed)
+    const otherDetails = new Map();     // auctionId -> Lot[] for consecutive schedule cards
     const bidsCache = new Map();        // lotId -> Bid[] newest first
     const iBid = new Set();             // lots I have bid on
     const outbid = new Set();           // lots where I was outbid
@@ -256,6 +354,59 @@
     const sorted = () => [...lots.values()].sort((a, b) => (a.position - b.position) || String(a.id).localeCompare(String(b.id)));
 
     /* ----- loading ----- */
+    function mergeSchedule(nextAuction, apiOthers) {
+      const realList = Array.isArray(apiOthers) ? [...apiOthers] : [];
+      if (nextAuction && !realList.some((x) => x.id === nextAuction.id)) {
+        const copy = Object.assign({}, nextAuction); delete copy.lots;
+        realList.push(copy);
+      }
+      if (nextAuction && Array.isArray(nextAuction.lots)) otherDetails.set(nextAuction.id, nextAuction.lots);
+      const hasTest = realList.some((x) => /zz test/i.test(x.title || ''));
+      const nowMs = clockNow();
+      const realUpcoming = realList.filter((x) => x.status === 'live' || x.status === 'scheduled');
+      let merged = [...realList];
+      if (!hasTest && realUpcoming.length < 5) {
+        const seenDays = new Set(realUpcoming.map((x) => localDayKey(x.starts_at)));
+        const previews = buildSchedulePreview(nowMs);
+        let needed = 5 - realUpcoming.length;
+        for (const p of previews) {
+          if (needed <= 0) break;
+          if (seenDays.has(localDayKey(p.starts_at))) continue;
+          seenDays.add(localDayKey(p.starts_at));
+          otherDetails.set(p.id, p.lots);
+          const item = Object.assign({}, p); delete item.lots;
+          merged.push(item);
+          needed--;
+        }
+      }
+      others = merged;
+      // Coming Sunday appears first (unless an auction is currently live)
+      const sortedAll = sortAuctions(merged, nowMs);
+      const liveItem = sortedAll.find((x) => x.status === 'live');
+      const sunKey = comingSundayKey(nowMs);
+      const sunItem = sortedAll.find((x) => x.status === 'scheduled' && localDayKey(x.starts_at) === sunKey);
+      let featuredItem = null;
+      if (liveItem) featuredItem = liveItem;
+      else if (sunItem) featuredItem = sunItem;
+      else if (nextAuction) featuredItem = nextAuction;
+      else featuredItem = sortedAll.find((x) => x.status === 'scheduled') || null;
+      return featuredItem;
+    }
+
+    async function loadOtherDetails(token) {
+      const targets = sortAuctions(others.filter((x) => (!auction || x.id !== auction.id) && !x.is_preview && !otherDetails.has(x.id)), clockNow()).slice(0, 6);
+      if (!targets.length) return;
+      let changed = false;
+      await Promise.all(targets.map(async (x) => {
+        try {
+          const d = await api('GET', '/auctions/' + encodeURIComponent(x.id));
+          if (!alive || token !== loadToken) return;
+          if (Array.isArray(d.lots)) { otherDetails.set(x.id, d.lots); changed = true; }
+        } catch (_) { /* keep card summary */ }
+      }));
+      if (changed && alive && token === loadToken) renderOthers();
+    }
+
     async function loadAll() {
       const token = ++loadToken;
       body.innerHTML = `<div class="bauc-loading" role="status"><span class="bauc-spin" aria-hidden="true"></span> Loading the next auction…</div>`;
@@ -263,33 +414,57 @@
         await C.ready;
         const [next, all] = await Promise.all([api('GET', '/auctions/next'), api('GET', '/auctions').catch(() => ({ items: [] }))]);
         if (!alive || token !== loadToken) return;
-        others = all.items || [];
         lastError = null;
-        if (next.auction) setFeatured(next.auction, next.auction.lots || []);
-        else { auction = null; lots.clear(); buildShell(); renderFeatured(); renderOthers(); stopLive(); }
+        const pick = mergeSchedule(next.auction, all.items || []);
+        if (pick) {
+          if (next.auction && pick.id === next.auction.id) {
+            setFeatured(next.auction, next.auction.lots || []);
+          } else if (pick.is_preview) {
+            setFeatured(pick, otherDetails.get(pick.id) || []);
+          } else {
+            const d = await api('GET', '/auctions/' + encodeURIComponent(pick.id));
+            if (!alive || token !== loadToken) return;
+            setFeatured(d.auction, d.lots || []);
+          }
+          loadOtherDetails(token);
+        } else {
+          auction = null; lots.clear(); buildShell(); renderFeatured(); renderOthers(); stopLive();
+        }
       } catch (e) {
         if (!alive || token !== loadToken) return;
         lastError = e;
-        body.innerHTML = `<div class="bauc-card bauc-empty" role="alert"><h3>Could not load the auction</h3><p>${esc(friendly(e))}</p><button class="btn btn-gold" type="button" data-bauc-act="retry">Try again</button></div>`;
+        body.innerHTML = `<div class="bauc-card bauc-empty" role="alert"><h3>Could not load the auction</h3><p>${esc(friendly(e))}</p><button class="btn btn-dark" type="button" data-bauc-act="retry">Try again</button></div>`;
       }
     }
     async function loadFeatured(id, quiet) {
       const token = ++loadToken;
+      const preview = others.find((x) => x.id === id && x.is_preview);
+      if (preview) { setFeatured(preview, otherDetails.get(preview.id) || []); return; }
       if (!quiet) { const f = body.querySelector('[data-bauc-feat]'); if (f) f.innerHTML = `<div class="bauc-loading" role="status"><span class="bauc-spin" aria-hidden="true"></span> Loading the auction…</div>`; }
       try {
         await C.ready;
         const d = await api('GET', '/auctions/' + encodeURIComponent(id));
         if (!alive || token !== loadToken) return;
+        otherDetails.set(d.auction.id, d.lots || []);
         setFeatured(d.auction, d.lots || []);
+        loadOtherDetails(token);
       } catch (e) {
         if (!alive || token !== loadToken) return;
         if (quiet) return;
         const f = body.querySelector('[data-bauc-feat]');
-        if (f) f.innerHTML = `<div class="bauc-card bauc-empty" role="alert"><h3>Could not load this auction</h3><p>${esc(friendly(e))}</p><button class="btn btn-gold" type="button" data-bauc-act="retry">Try again</button></div>`;
+        if (f) f.innerHTML = `<div class="bauc-card bauc-empty" role="alert"><h3>Could not load this auction</h3><p>${esc(friendly(e))}</p><button class="btn btn-dark" type="button" data-bauc-act="retry">Try again</button></div>`;
       }
     }
     async function loadOthers() {
-      try { const all = await api('GET', '/auctions'); if (alive) { others = all.items || []; renderOthers(); } } catch (_) { /* the list is secondary */ }
+      const token = loadToken;
+      try {
+        const all = await api('GET', '/auctions');
+        if (alive) {
+          mergeSchedule(auction, all.items || []);
+          renderOthers();
+          loadOtherDetails(token);
+        }
+      } catch (_) { /* the list is secondary */ }
     }
 
     function setFeatured(a, lotList) {
@@ -319,7 +494,7 @@
     /* ----- realtime + authoritative sync ----- */
     function startLive() {
       stopLive();
-      if (!auction || !C.live || aState() === 'ended') return;
+      if (!auction || auction.is_preview || !C.live || aState() === 'ended') return;
       const id = auction.id;
       sub = C.live.subscribe({
         auctionId: id,
@@ -343,7 +518,7 @@
     }
     function sync() {
       if (syncP) return syncP;
-      if (!alive || !auction) return Promise.resolve();
+      if (!alive || !auction || auction.is_preview) return Promise.resolve();
       const id = auction.id;
       syncP = (async () => {
         try { const d = await api('GET', '/auctions/' + encodeURIComponent(id)); if (alive) applyData(d); }
@@ -410,7 +585,7 @@
       if (list && !list.some((x) => x.id === b.id)) { list.unshift(bid); list.length = Math.min(list.length, 20); if (bidModal && bidModal.lotId === b.lot_id) renderBids(); }
     }
     async function loadMyBids() {
-      if (!me() || !auction || !auction.has_pass || aState() === 'scheduled') return;
+      if (!me() || !auction || auction.is_preview || !auction.has_pass || aState() === 'scheduled') return;
       const id = auction.id;
       const list = [...lots.values()].slice(0, 12);
       await Promise.all(list.map(async (l) => {
@@ -434,8 +609,10 @@
       const a = auction, price = Number(a.pass_token_amount) || 0;
       if (st === 'ended') return `<p class="bauc-passnote">This auction has ended. Passes are no longer on sale.</p>`;
       if (isAdmin()) return `<p class="bauc-passnote">You are signed in as an admin. Admin accounts can't buy passes or bid.</p>`;
+      if (a.is_preview) return `<button class="btn btn-dark bauc-passbtn" type="button" data-bauc-act="pass">${ICON.ticket}<span>Reserve your pass${price > 0 ? ' · ' + inr(price) : ' · free'}</span></button>
+        <p class="bauc-passnote">Opens ${esc(fmtClockOnly(a.starts_at))} · Closes ${esc(fmtClockOnly(a.ends_at))} on ${esc(fmtDay(a.starts_at))}. Preview schedule until synced in Admin.</p>`;
       if (a.has_pass) return `<div class="bauc-have"><span class="bauc-chip ok">${ICON.check} You have a pass</span><p>${st === 'live' ? 'The auction is live: place a bid on any open lot below.' : 'You are in. Bidding opens when the countdown reaches zero.'}</p></div>`;
-      return `<button class="btn btn-gold bauc-passbtn" type="button" data-bauc-act="pass">${ICON.ticket}<span>Reserve your pass${price > 0 ? ' · ' + inr(price) : ' · free'}</span></button>
+      return `<button class="btn btn-dark bauc-passbtn" type="button" data-bauc-act="pass">${ICON.ticket}<span>Reserve your pass${price > 0 ? ' · ' + inr(price) : ' · free'}</span></button>
         <p class="bauc-passnote">A pass lets you bid on every lot in this auction.${price > 0 ? ' Token payment is simulated: no real money moves.' : ''}</p>`;
     }
 
@@ -458,23 +635,25 @@
       else if (unsold) endLine = noBids ? 'Closed with no bids' : 'Closed: the reserve price was not met';
       else if (st === 'ended') endLine = [...lots.values()].some((x) => x.status === 'open' && lotState(x) !== 'ended')
         ? 'Bidding closed. The result is confirmed when the last lot of this auction ends.' : 'Bidding closed. Confirming the result…';
-      else if (st === 'upcoming') endLine = `Opens ${esc(fmtWhen(auction.starts_at))}<br>Ends ${esc(fmtWhen(l.ends_at))}`;
-      else endLine = `Ends ${esc(fmtWhen(l.ends_at))} · <strong class="bauc-lotcd" data-lotcd></strong>`;
+      else if (st === 'upcoming') endLine = `Opens ${esc(fmtWhen(auction.starts_at))}<br>Closes ${esc(fmtWhen(l.ends_at))}${Number(l.min_increment) > 0 ? ` · Min step +${inr(l.min_increment)}` : ''}`;
+      else endLine = `Closes ${esc(fmtWhen(l.ends_at))} · <strong class="bauc-lotcd" data-lotcd></strong>`;
 
       let act = '';
-      if (sold && leading) act = `<button class="btn btn-gold btn-sm" type="button" data-bauc-act="deal" data-lot="${esc(l.id)}">Open your deal</button>`;
+      if (sold && leading) act = `<button class="btn btn-dark btn-sm" type="button" data-bauc-act="deal" data-lot="${esc(l.id)}">Open your deal</button>`;
       else if (l.status === 'open' && st !== 'ended' && !isAdmin()) {
         if (st === 'upcoming') act = a_has() ? '<span class="bauc-soon">You have a pass. Bidding opens soon.</span>' : '';
-        else if (!me()) act = `<button class="btn btn-gold btn-sm" type="button" data-bauc-act="bid" data-lot="${esc(l.id)}">Sign in to bid</button>`;
-        else if (!a_has()) act = `<button class="btn btn-line-gold btn-sm" type="button" data-bauc-act="pass">Reserve a pass to bid</button>`;
-        else if (leading) act = `<button class="btn btn-gold btn-sm" type="button" disabled aria-describedby="lotlead-${esc(l.id)}">Highest bidder</button><span class="bauc-sr" id="lotlead-${esc(l.id)}">You are the highest bidder. You can bid again when someone outbids you.</span>`;
-        else act = `<button class="btn btn-gold btn-sm" type="button" data-bauc-act="bid" data-lot="${esc(l.id)}">Place a bid</button>`;
+        else if (auction && auction.is_preview) act = '<span class="bauc-soon">Preview schedule — publish in Admin to open live bidding.</span>';
+        else if (!me()) act = `<button class="btn btn-dark btn-sm" type="button" data-bauc-act="bid" data-lot="${esc(l.id)}">Sign in to bid</button>`;
+        else if (!a_has()) act = `<button class="btn btn-line btn-sm" type="button" data-bauc-act="pass">Reserve a pass to bid</button>`;
+        else if (leading) act = `<button class="btn btn-dark btn-sm" type="button" disabled aria-describedby="lotlead-${esc(l.id)}">Highest bidder</button><span class="bauc-sr" id="lotlead-${esc(l.id)}">You are the highest bidder. You can bid again when someone outbids you.</span>`;
+        else act = `<button class="btn btn-dark btn-sm" type="button" data-bauc-act="bid" data-lot="${esc(l.id)}">Place a bid</button>`;
       }
       return `<li class="bauc-lot" data-lot="${esc(l.id)}" data-state="${sold ? 'sold' : unsold ? 'unsold' : st}">
         <div class="bauc-lot-img">${l.image ? `<img src="${esc(imgUrl(l.image, 700))}" alt="${esc((l.brand ? l.brand + ' ' : '') + (l.title || ''))}" loading="lazy" decoding="async">` : ''}<span class="bauc-lotno">LOT ${esc(n)}</span></div>
         <div class="bauc-lot-body">
           <small class="bauc-brand">${esc(l.brand || '')}</small>
           <h4>${esc(l.title || 'Lot')}</h4>
+          ${l.description ? `<p class="bauc-lot-desc">${esc(l.description)}</p>` : ''}
           <div class="bauc-chips">${chips.join('')}</div>
           <dl class="bauc-nums">
             <div><dt>Starting bid</dt><dd>${inr(l.starting_bid)}</dd></div>
@@ -503,16 +682,17 @@
       lotHtmlCache.clear();
       const cards = ls.map((l) => { const h = lotHTML(l); lotHtmlCache.set(l.id, h); return h; }).join('');
       const target = a.cover_image ? `<div class="bauc-cover"><img src="${esc(imgUrl(a.cover_image, 900))}" alt="" loading="lazy" decoding="async"></div>` : '';
+      const winText = fmtWindow(a.starts_at, a.ends_at);
       box.innerHTML = `
         <article class="bauc-feat" aria-labelledby="baucFeatTitle">
           <div class="bauc-top">
             <div class="bauc-info">
-              ${statusChip(st)}
+              <div class="bauc-badges">${statusChip(st)}${winText ? `<span class="bauc-window">${esc(winText)}</span>` : ''}</div>
               <h3 class="bauc-title" id="baucFeatTitle">${esc(a.title)}</h3>
               ${a.description ? `<p class="bauc-desc">${esc(a.description)}</p>` : ''}
               <dl class="bauc-facts">
-                <div><dt>${st === 'scheduled' ? 'Starts' : 'Started'}</dt><dd>${esc(fmtWhen(a.starts_at))}</dd></div>
-                <div><dt>${st === 'ended' ? 'Ended' : 'Ends'}</dt><dd>${esc(fmtWhen(a.ends_at))}</dd></div>
+                <div><dt>${st === 'scheduled' ? 'Opens' : 'Opened'}</dt><dd>${esc(fmtWhen(a.starts_at))}</dd></div>
+                <div><dt>${st === 'ended' ? 'Closed' : 'Closes'}</dt><dd>${esc(fmtWhen(a.ends_at))}</dd></div>
                 <div><dt>Lots</dt><dd>${Number(a.lot_count) || ls.length}</dd></div>
                 <div><dt>Pass</dt><dd>${price > 0 ? inr(price) : 'Free'}</dd></div>
               </dl>
@@ -550,20 +730,50 @@
     function renderOthers() {
       const box = body.querySelector('[data-bauc-others]');
       if (!box) return;
-      const list = others.filter((x) => !auction || x.id !== auction.id);
+      const list = sortAuctions(others.filter((x) => !auction || x.id !== auction.id), clockNow());
       if (!list.length) { box.innerHTML = ''; return; }
-      const rank = { live: 0, scheduled: 1, ended: 2 };
-      list.sort((x, y) => (rank[x.status] - rank[y.status]) || (x.status === 'ended' ? Date.parse(y.starts_at) - Date.parse(x.starts_at) : Date.parse(x.starts_at) - Date.parse(y.starts_at)));
+      const upcomingCount = list.filter((x) => x.status !== 'ended').length;
       box.innerHTML = `
         <div class="bauc-others">
-          <h3 class="bauc-subh">More auctions</h3>
-          <ul class="bauc-olist">${list.map((x) => `
+          <div class="bauc-others-head">
+            <h3 class="bauc-subh">${upcomingCount ? 'Upcoming schedule' : 'More auctions'}</h3>
+            <span class="bauc-subnote">Consecutive drops · Opens 11:00 am · Closes 1:00 pm</span>
+          </div>
+          <ul class="bauc-olist">${list.map((x, idx) => {
+            const det = otherDetails.get(x.id) || [];
+            const lead = det[0] || null;
+            const thumb = (lead && lead.image) || x.cover_image || '';
+            const price = Number(x.pass_token_amount) || 0;
+            const headBrand = lead && lead.brand ? lead.brand : '';
+            const headTitle = lead && lead.title ? lead.title : x.title;
+            const desc = (lead && lead.description) || x.description || '';
+            const multiNote = det.length > 1 ? ` (+${det.length - 1} more lot${det.length - 1 === 1 ? '' : 's'})` : '';
+            const win = fmtWindow(x.starts_at, x.ends_at);
+            return `
             <li class="bauc-ocard">
-              <div class="bauc-ohead">${statusChip(x.status)}${x.has_pass ? `<span class="bauc-chip ok">${ICON.check} Pass held</span>` : ''}</div>
-              <h4>${esc(x.title)}</h4>
-              <p class="bauc-ometa">${esc(fmtWhen(x.starts_at))} · ${Number(x.lot_count) || 0} lot${Number(x.lot_count) === 1 ? '' : 's'}${Number(x.pass_token_amount) > 0 ? ' · pass ' + inr(x.pass_token_amount) : ' · free pass'}</p>
-              <button class="btn btn-line-gold btn-sm" type="button" data-bauc-act="feature" data-id="${esc(x.id)}">${x.status === 'ended' ? 'See results' : 'View lots'}</button>
-            </li>`).join('')}
+              <span class="bauc-oseq">${pad2(idx + 1)}</span>
+              <div class="bauc-oimg">${thumb ? `<img src="${esc(imgUrl(thumb, 320))}" alt="${esc(headTitle)}" loading="lazy" decoding="async">` : ''}</div>
+              <div class="bauc-obody">
+                <div class="bauc-ohead">
+                  ${statusChip(x.status)}
+                  <span class="bauc-odate">${esc(fmtDay(x.starts_at))}${win ? ' · ' + esc(win) : ''}</span>
+                  ${x.has_pass ? `<span class="bauc-chip ok">${ICON.check} Pass held</span>` : ''}
+                </div>
+                ${headBrand ? `<small class="bauc-obrand">${esc(headBrand)}${x.title && x.title !== headTitle ? ' · ' + esc(x.title) : ''}</small>` : ''}
+                <h4>${esc(headTitle)}${esc(multiNote)}</h4>
+                ${desc ? `<p class="bauc-ometa">${esc(desc)}</p>` : ''}
+                <dl class="bauc-onums">
+                  ${lead ? `<div><dt>Starting bid</dt><dd>${inr(lead.starting_bid)}</dd></div>` : ''}
+                  ${lead && Number(lead.min_increment) > 0 ? `<div><dt>Min increment</dt><dd>+${inr(lead.min_increment)}</dd></div>` : ''}
+                  <div><dt>Auction pass</dt><dd>${price > 0 ? inr(price) : 'Free'}</dd></div>
+                  <div><dt>Lots</dt><dd>${Number(x.lot_count) || det.length || 1}</dd></div>
+                </dl>
+              </div>
+              <div class="bauc-oact">
+                <button class="btn btn-line btn-sm" type="button" data-bauc-act="feature" data-id="${esc(x.id)}">${x.status === 'ended' ? 'See results' : 'View auction'}</button>
+              </div>
+            </li>`;
+          }).join('')}
           </ul>
         </div>`;
     }
@@ -624,6 +834,7 @@
        ========================================================== */
     async function openPass() {
       if (!auction) return;
+      if (auction.is_preview) { toast('Preview schedule — publish this auction in Admin (or run refresh-demo) to open live pass reservations.'); return; }
       const had = !!me();
       const u = await requireLogin();
       if (!u || !alive) return;
@@ -643,7 +854,7 @@
             <input id="baucCard" name="card" type="text" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="4242 4242 4242 4242" aria-describedby="baucCardHint">
             <p class="bauc-hint" id="baucCardHint">Leave it empty or type any test number. 4000 0000 0000 0002 is always declined. Never enter a real card.</p></div>` : ''}
           <p class="bauc-err" role="alert" data-bm-err hidden></p>
-          <button class="btn btn-gold bauc-wide" type="submit">${price > 0 ? `Pay ${inr(price)} and reserve (simulated)` : 'Reserve my free pass'}</button>
+          <button class="btn btn-dark bauc-wide" type="submit">${price > 0 ? `Pay ${inr(price)} and reserve (simulated)` : 'Reserve my free pass'}</button>
           <button class="bauc-link" type="button" data-bm-act="close">Not now</button>
         </form>`, {
         click(act) { if (act === 'close') m.close(); },
@@ -711,7 +922,7 @@
             <p class="bauc-hint" id="baucBidHint" data-bf="hint"></p>
           </div>
           <p class="bauc-err" role="alert" data-bm-err hidden></p>
-          <button class="btn btn-gold bauc-wide" type="submit" data-bf="submit">Place bid</button>
+          <button class="btn btn-dark bauc-wide" type="submit" data-bf="submit">Place bid</button>
         </form>
         <h4 class="bauc-subh sm">Recent bids</h4>
         <ul class="bauc-bids" data-bf="bids" aria-live="polite"><li class="bauc-dim">Loading bids…</li></ul>`, {

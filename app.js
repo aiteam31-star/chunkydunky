@@ -535,7 +535,7 @@ function showHome() {
   const seq = S.seq;
   if (CAT.state !== 'ready') return waitCatalog(seq);
   setTitle('');
-  mount(heroHTML() + dropsHTML() + brandsHTML() + shopHTML() + sellersHTML() + safe(() => (window.BNL_flex ? window.BNL_flex.html() : '')) + auctionHTML(), 'home');
+  mount(heroHTML() + dropsHTML() + brandsHTML() + shopHTML() + auctionHTML() + safe(() => (window.BNL_flex ? window.BNL_flex.html() : '')) + sellersHTML(), 'home');
   syncFilters();
   renderGrid();
   initAuctionUI();
@@ -561,7 +561,7 @@ function pdActionsHTML() {
   if (me && me.id === p.seller_id) return note(`<strong>This is your listing.</strong> Manage it in your <a href="/seller/">seller dashboard</a>. You can\'t buy or negotiate on your own piece.`);
   if (p.in_auction) {
     return `${note('<strong>In The Vault Auction.</strong> This piece is being auctioned, so it can\'t be added to the bag or negotiated. Reserve a pass to bid.', 'auction')}
-      <div class="pd-actions"><a class="btn btn-gold" href="#/auctions">See the auction ${ICON.arrow}</a>${heart}</div>`;
+      <div class="pd-actions"><a class="btn btn-dark" href="#/auctions">See the auction ${ICON.arrow}</a>${heart}</div>`;
   }
   const mo = detail && detail.my_offer ? detail.my_offer : null;
   const deal = mo && mo.effective_status === 'accepted' && mo.agreed_price != null ? mo : null;
