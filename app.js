@@ -482,7 +482,7 @@ function freshHTML() {
   return `
   <section class="section fresh" id="fresh">
     <div class="wrap">
-      <div class="sec-head reveal"><h2 class="display">Fresh finds <em>– just added</em></h2><p>New listings across sneakers, jackets, sweatshirts, watches and accessories. Gone fast, so don't sleep.</p></div>
+      <div class="sec-head reveal"><h2 class="display">Fresh finds <em>– just added</em></h2><p>New listings across sneakers, jackets, sweatshirts and accessories. Gone fast, so don't sleep.</p></div>
       <div class="hscroll reveal">${list.map((p, i) => ProductCard(p, i)).join('')}</div>
     </div>
   </section>`;
@@ -653,7 +653,7 @@ function renderProduct(p, detail) {
   refreshPdActions();
   window.scrollTo(0, 0);
   if (window.BNL_trend) safe(() => BNL_trend.initPanel(p));
-  setNav(p.student ? 'students' : p.cat === 'sneakers' ? 'sneakers' : p.cat === 'watches' ? 'watches' : p.cat === 'accessories' ? 'accessories' : 'clothing');
+  setNav(p.student ? 'students' : p.cat === 'sneakers' ? 'sneakers' : p.cat === 'accessories' ? 'accessories' : 'clothing');
   const box = $('#pdImg');
   box.addEventListener('click', () => box.classList.toggle('zoom'));
   box.addEventListener('mousemove', (e) => {
@@ -1046,11 +1046,11 @@ function showStudents() {
         <div class="stu-copy">
           <div class="eyebrow">Students only · Resale in your city</div>
           <h1 class="display">Student <em>market</em></h1>
-          <p>A members-only corner where students sell to students. Sneakers, watches, furniture and books from people on campuses in your own city.</p>
+          <p>A members-only corner where students sell to students. Sneakers, furniture and books from people on campuses in your own city.</p>
           <ul class="stu-points">
             <li>${ICON.pin}Only see listings from your city</li>
             <li>${ICON.shield}Peer sales, so check items in person</li>
-            <li>${ICON.list}Sneakers · Watches · Furniture · Books</li>
+            <li>${ICON.list}Sneakers · Furniture · Books</li>
           </ul>
         </div>
         <form class="stu-card" id="studentForm" autocomplete="off" novalidate>
@@ -1079,7 +1079,7 @@ function showStudents() {
       <div>
         <div class="eyebrow">Student market · ${esc(city)}</div>
         <h1>Students in <em class="serif">${esc(city)}</em></h1>
-        <p>Pre-loved sneakers, watches, furniture and books, sold by students in ${esc(city)}.</p>
+        <p>Pre-loved sneakers, furniture and books, sold by students in ${esc(city)}.</p>
         <div class="store-stats">
           <div><strong>${all.length}</strong>Listings</div>
           <div><strong>${sellers}</strong>Student sellers</div>
@@ -1189,7 +1189,7 @@ function syncFilters() {
 function setCategory(cat) {
   S.f.cat = cat; S.f.brand = ''; S.shown = 8;
   goSectionThen('shop', () => { syncFilters(); renderGrid(); });
-  setNav(cat === 'clothing' ? 'clothing' : ['sneakers', 'watches', 'accessories'].includes(cat) ? cat : 'home');
+  setNav(cat === 'clothing' ? 'clothing' : ['sneakers', 'accessories'].includes(cat) ? cat : 'home');
 }
 function goSectionThen(id, fn) {
   if (S.view !== 'home') { S.pendingScroll = id; if (location.hash && location.hash !== '#/') location.hash = '#/'; else renderView(); /* showHome applies the filter state */ }

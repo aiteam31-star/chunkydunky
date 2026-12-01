@@ -152,7 +152,7 @@
     if (n > 9999999999) return { error: 'That amount is too large' };
     return { n };
   }
-  const CATEGORIES = [['sneakers', 'Sneakers'], ['jackets', 'Jackets'], ['hoodies', 'Sweatshirts & Hoodies'], ['tshirts', 'T-Shirts'], ['watches', 'Watches'], ['accessories', 'Bags & Accessories']];
+  const CATEGORIES = [['sneakers', 'Sneakers'], ['jackets', 'Jackets'], ['hoodies', 'Sweatshirts & Hoodies'], ['tshirts', 'T-Shirts'], ['accessories', 'Bags & Accessories']];
   const CONDITIONS = ['Brand New', 'Like New', 'Gently Used', 'Used'];
   const TRYON = [['', 'None'], ['top', 'Top'], ['shoes', 'Shoes'], ['watch', 'Watch'], ['glasses', 'Glasses'], ['bag', 'Bag'], ['belt', 'Belt']];
   const catLabel = (k) => (CATEGORIES.find((c) => c[0] === k) || [k, k])[1];
