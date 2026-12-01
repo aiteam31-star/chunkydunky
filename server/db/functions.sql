@@ -1,5 +1,5 @@
 -- =====================================================================
--- Boot nLoot: atomic business logic as SQL functions.
+-- Chunky Dunky: atomic business logic as SQL functions.
 -- Apply AFTER schema.sql. Called by the API with supabase.rpc(name, args)
 -- using the service role. EXECUTE is revoked from anon/authenticated at the
 -- bottom, so the browser can never call these directly.
@@ -386,7 +386,7 @@ begin
     insert into public.offer_messages (thread_id, sender_id, kind, amount, body)
     select th.id, null, 'system', l.current_bid,
            'Congratulations! You won "' || l.title || '" with a bid of ' || public.inr_fmt(l.current_bid)
-           || '. Chat with the Boot nLoot team here, then pay for the lot from this thread to complete the purchase.'
+           || '. Chat with the Chunky Dunky team here, then pay for the lot from this thread to complete the purchase.'
     from th;
     if l.product_id is not null then update public.products set status = 'sold' where id = l.product_id; end if;
     return jsonb_build_object('lot', p_lot, 'status', 'sold');

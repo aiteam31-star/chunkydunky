@@ -146,7 +146,7 @@ describe('deploy readiness', () => {
       child = spawn(process.execPath, ['--env-file=.env', 'server/dev.js'], { cwd: ROOT, env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
       child.stdout.on('data', (d) => (log += d)); child.stderr.on('data', (d) => (log += d));
       base = `http://127.0.0.1:${port}`;
-      await H.waitFor(() => /Boot nLoot running/.test(log) || child.exitCode !== null, { timeout: 30_000, interval: 300, label: 'dev server to start' });
+      await H.waitFor(() => /Chunky Dunky running/.test(log) || child.exitCode !== null, { timeout: 30_000, interval: 300, label: 'dev server to start' });
     }, T);
     after(() => { child?.kill('SIGTERM'); });
 
@@ -172,7 +172,7 @@ describe('deploy readiness', () => {
         '/%2e%2e/.env', '/vendor/%2e%2e/%2e%2e/.env', '/shared/%2e%2e/package.json', '/index.html%00.js', '/.env%00.js', '//etc/passwd']) {
         const r = await fetch(base + p, { redirect: 'manual' });
         const t = await r.text();
-        if (r.status === 200 && !/Boot nLoot|<!doctype html/i.test(t.slice(0, 400)) || t.includes(process.env.SUPABASE_SECRET_KEY) || /SUPABASE_SECRET_KEY\s*=|"name":\s*"boot-nloot"/.test(t)) bad.push(`${p} -> ${r.status} ${t.slice(0, 60)}`);
+        if (r.status === 200 && !/Chunky Dunky|<!doctype html/i.test(t.slice(0, 400)) || t.includes(process.env.SUPABASE_SECRET_KEY) || /SUPABASE_SECRET_KEY\s*=|"name":\s*"boot-nloot"/.test(t)) bad.push(`${p} -> ${r.status} ${t.slice(0, 60)}`);
       }
       assert.deepEqual(bad, [], `\n  ${bad.join('\n  ')}`);
     });

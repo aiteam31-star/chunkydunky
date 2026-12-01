@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT: seller dashboard (plain JS, no build step)
+   CHUNKY DUNKY: seller dashboard (plain JS, no build step)
    Uses /bnl-client.js (BNL) and /shared/dash.js (Dash). Pages: Overview, Products, Orders, Offers, Store profile, Flex Wall.
    Security: every value that comes from the API goes through Dash.esc before it touches innerHTML.
    ========================================================== */
@@ -93,7 +93,7 @@
   function begin(main, title) {
     teardown();
     const my = ++navSeq;
-    document.title = `${title} | Seller | Boot nLoot`;
+    document.title = `${title} | Seller | Chunky Dunky`;
     $$('#dNav a').forEach((a) => { if (a.classList.contains('on')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     startBadgeTimer();
     const on = $('#dNav a.on'), nav = $('#dNav');
@@ -293,7 +293,7 @@
     const meta = [p.brand, catLabel(p.category), p.size ? `Size ${p.size}` : '', p.condition].filter(Boolean).map(esc).join(' · ');
     let extra = '';
     if (p.status === 'rejected') extra = `<p class="prow-note bad"><strong>Rejected:</strong> ${esc(p.reject_reason || 'No reason was given.')} <span class="muted">Change the name, description or photos to send it back for review.</span></p>`;
-    else if (p.status === 'pending') extra = '<p class="prow-note">Waiting for Boot nLoot to review it. Shoppers cannot see it yet.</p>';
+    else if (p.status === 'pending') extra = '<p class="prow-note">Waiting for Chunky Dunky to review it. Shoppers cannot see it yet.</p>';
     else if (hidden) extra = '<p class="prow-note">Hidden: shoppers cannot see it. Unhide it to show it again.</p>';
     return `<li class="prow" data-id="${id}">
       <a class="prow-img" href="#/products/${id}" tabindex="-1" aria-hidden="true">${thumb(p.image || (p.images && p.images[0]))}</a>
@@ -313,7 +313,7 @@
     let page = 1, q = '', items = [];
     main.innerHTML = `
       ${Dash.pageHead('Products', 'Your listings and where each one stands.', '<a class="btn btn-primary" href="#/products/new">Add a product</a>')}
-      ${note('New products, and edits to the name, brand, description, category or photos, are reviewed by Boot nLoot before they go live. Price, size, condition and hide / unhide changes apply instantly.')}
+      ${note('New products, and edits to the name, brand, description, category or photos, are reviewed by Chunky Dunky before they go live. Price, size, condition and hide / unhide changes apply instantly.')}
       ${tabsHtml('Filter products by status', P_TABS, tab, (k) => (k === 'all' ? '#/products' : '#/products/' + k))}
       <form class="toolbar" id="pq-form" role="search"><div class="field"><label for="pq">Search your products</label><input id="pq" type="search" placeholder="Name or brand" autocomplete="off" maxlength="80"></div><button class="btn">Search</button></form>
       <div id="pbox" aria-live="polite" aria-busy="true">${loadingBlock()}</div>`;
@@ -337,7 +337,7 @@
         box.innerHTML = items.length
           ? `<ul class="plist" role="list">${items.map(productRow).join('')}</ul>${pagerHtml(r)}`
           : emptyBlock(q ? 'No products match your search' : tab === 'all' ? 'You have not listed anything yet' : `Nothing in "${(P_TABS.find((t) => t[0] === tab) || [])[1]}"`,
-            q ? 'Try a different name or brand.' : tab === 'all' ? 'Add your first piece. It goes live after Boot nLoot approves it.' : '',
+            q ? 'Try a different name or brand.' : tab === 'all' ? 'Add your first piece. It goes live after Chunky Dunky approves it.' : '',
             tab === 'all' && !q ? '<a class="btn btn-primary" href="#/products/new">Add a product</a>' : '');
       } catch (e) {
         if (!alive()) return;
@@ -413,7 +413,7 @@
       ${Dash.pageHead(isEdit ? 'Edit product' : 'New product', isEdit ? p.name : 'List a pre-owned piece for sale.', back)}
       ${isEdit ? `<div class="row status-line"><span class="muted">Status</span> ${productBadge(p)}${p.status === 'live' && !p.is_hidden ? `<a href="/#/product/${esc(encodeURIComponent(p.id))}" target="_blank" rel="noopener">View in shop<span class="sr-only"> (opens in a new tab)</span></a>` : ''}</div>` : ''}
       ${p && p.status === 'rejected' ? note(`<strong>Rejected:</strong> ${esc(p.reject_reason || 'No reason was given.')}<br>Fix the issue, then change the name, description or photos and save to send it back for review. (A price-only change keeps it rejected.)`, 'bad') : ''}
-      ${note('<strong>Review rules.</strong> New products, and edits to the name, brand, description, category or photos, are reviewed by Boot nLoot before they go live: the listing goes back to Pending approval until it is approved. Changes to price, original retail price, size, condition and try-on type apply instantly.')}
+      ${note('<strong>Review rules.</strong> New products, and edits to the name, brand, description, category or photos, are reviewed by Chunky Dunky before they go live: the listing goes back to Pending approval until it is approved. Changes to price, original retail price, size, condition and try-on type apply instantly.')}
       <form id="pf" class="pform" novalidate>
         <section class="card" aria-labelledby="pf-h1">
           <h2 id="pf-h1">Details</h2>
@@ -551,7 +551,7 @@
         || JSON.stringify(x.images) !== JSON.stringify(p.images || []);
       box.hidden = !changed;
       box.innerHTML = changed ? (p.status === 'live'
-        ? '<strong>This change needs approval.</strong> When you save, the listing goes back to Pending approval and shoppers cannot see it until Boot nLoot approves it again.'
+        ? '<strong>This change needs approval.</strong> When you save, the listing goes back to Pending approval and shoppers cannot see it until Chunky Dunky approves it again.'
         : '<strong>This will be sent back for review.</strong> When you save, the listing moves from Rejected to Pending approval.') : '';
     }
     const showErr = (name, msg) => {
@@ -618,7 +618,7 @@
       try {
         const r = isEdit ? await BNL.patch('/seller/products/' + p.id, body) : await BNL.post('/seller/products', body);
         const np = r.product;
-        if (!isEdit) Dash.toast('Submitted. Boot nLoot will review it before it goes live.', 'ok');
+        if (!isEdit) Dash.toast('Submitted. Chunky Dunky will review it before it goes live.', 'ok');
         else if (np.status === 'pending' && p.status !== 'pending') Dash.toast('Saved. The listing is back in review and hidden until it is approved.', 'ok');
         else Dash.toast('Changes saved.', 'ok');
         const dest = np.status === 'live' && np.is_hidden ? 'hidden' : np.status;
@@ -673,7 +673,7 @@
     let page = 1, items = [];
     main.innerHTML = `
       ${Dash.pageHead('Orders', 'Pieces you have sold. Mark each one shipped, then delivered.')}
-      ${note(esc(PAYMENT_NOTE) + ` Boot nLoot keeps a ${platformFee()}% fee on each sale: the "You earn" figure is what you would be paid.`)}
+      ${note(esc(PAYMENT_NOTE) + ` Chunky Dunky keeps a ${platformFee()}% fee on each sale: the "You earn" figure is what you would be paid.`)}
       ${tabsHtml('Filter orders by status', O_TABS, tab, (k) => (k === 'all' ? '#/orders' : '#/orders/' + k))}
       <div id="obox" aria-live="polite" aria-busy="true">${loadingBlock()}</div>`;
     const box = $('#obox', main);
@@ -794,7 +794,7 @@
     if (m.kind === 'system' || m.sender_role === 'system') {
       return `<li class="msg sys" data-seq="${m.seq}"><span>${esc(m.body)}</span><time datetime="${esc(m.created_at)}">${esc(fmt.dateTime(m.created_at))}</time></li>`;
     }
-    const who = m.mine ? 'You' : m.sender_role === 'buyer' ? t.buyer.name : m.sender_role === 'seller' ? 'Seller' : 'Boot nLoot';
+    const who = m.mine ? 'You' : m.sender_role === 'buyer' ? t.buyer.name : m.sender_role === 'seller' ? 'Seller' : 'Chunky Dunky';
     const amt = m.amount != null && (m.kind === 'offer' || m.kind === 'counter')
       ? `<div class="msg-amt"><span class="lbl">${m.kind === 'offer' ? 'Offer' : 'Counter-offer'}</span><strong>${esc(inr(m.amount))}</strong></div>` : '';
     return `<li class="msg ${m.mine ? 'mine' : 'theirs'}" data-seq="${m.seq}"><div class="bubble"><div class="msg-who">${esc(who)}</div>${amt}${m.body ? `<p>${esc(m.body)}</p>` : ''}<time datetime="${esc(m.created_at)}">${esc(fmt.dateTime(m.created_at))}</time></div></li>`;
@@ -1168,6 +1168,6 @@
     ],
   }).catch((e) => {
     const app = document.getElementById('app');
-    app.innerHTML = `<div class="gate"><div class="card"><h1>Boot nLoot Seller</h1><p class="error-text">${esc(errText(e) || 'The dashboard could not start.')}</p><button class="btn" onclick="location.reload()">Reload</button></div></div>`;
+    app.innerHTML = `<div class="gate"><div class="card"><h1>Chunky Dunky Seller</h1><p class="error-text">${esc(errText(e) || 'The dashboard could not start.')}</p><button class="btn" onclick="location.reload()">Reload</button></div></div>`;
   });
 })();

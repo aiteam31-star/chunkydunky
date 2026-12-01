@@ -271,7 +271,7 @@ router.post('/offers/:id/pay', requireShopper, rateLimit({ name: 'offer-pay', wi
   const charge = await payments.charge({
     amount: total,
     user: req.user,
-    description: `Boot nLoot auction deal ${threadId}`,
+    description: `Chunky Dunky auction deal ${threadId}`,
     metadata: { thread_id: threadId },
     outcome: b.payment.outcome,
     card: b.payment.card_number,

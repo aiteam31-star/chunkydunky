@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT: "Top collections"
+   CHUNKY DUNKY: "Top collections"
    Ranked leaderboard of the community's best collectors, fed by GET /api/flex/top.
    Interface used by the storefront home page (app.js):  window.BNL_flex = { html(), init() }
      html()  -> markup of the section (loading skeleton, or the last result while it refreshes)

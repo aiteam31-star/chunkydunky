@@ -1,4 +1,4 @@
-/* Boot nLoot dashboard kit (plain JS). OWNER: manager. Used by /admin, /seller (and optionally /flex manage screens).
+/* Chunky Dunky dashboard kit (plain JS). OWNER: manager. Used by /admin, /seller (and optionally /flex manage screens).
    Requires, in this order:  supabase-js (CDN)  ->  /bnl-client.js  ->  /shared/dash.js  ->  your page script.
 
    SECURITY RULE: build HTML with Dash.esc() for EVERY value that came from the API (names, titles, messages...).
@@ -160,12 +160,12 @@
       const me = BNL.auth.me;
       let notice = '';
       if (me) {
-        if (cfg.role === 'seller' && me.seller && me.seller.status === 'pending') notice = 'Your seller application is waiting for approval by the Boot nLoot team.';
+        if (cfg.role === 'seller' && me.seller && me.seller.status === 'pending') notice = 'Your seller application is waiting for approval by the Chunky Dunky team.';
         else if (cfg.role === 'seller' && me.seller && me.seller.status === 'suspended') notice = 'Your seller account is suspended.';
         else notice = `You are signed in as ${me.email} (${me.role}). This area is for ${cfg.role} accounts.`;
       }
       app.innerHTML = `<div class="gate"><div class="card">
-        <h1>${esc(cfg.brand || 'Boot nLoot')} ${esc(cfg.sub || '')}</h1>
+        <h1>${esc(cfg.brand || 'Chunky Dunky')} ${esc(cfg.sub || '')}</h1>
         ${me ? `<h2 class="gate-denied" role="alert">Not authorised</h2><p>${esc(notice)}</p><div class="row"><button class="btn" id="gSignOut">Sign out</button><a class="btn" href="/">Back to the shop</a></div>` : `
         <p>Sign in with your ${esc(cfg.role)} account.</p>
         <form id="gForm" novalidate>
@@ -191,7 +191,7 @@
       const me = BNL.auth.me;
       app.innerHTML = `<div class="dash">
         <aside class="dash-side">
-          <div class="dash-brand">${cfg.brand ? esc(cfg.brand) : 'BOOT<em>n</em>LOOT'}<small>${esc(cfg.sub || '')}</small></div>
+          <div class="dash-brand">${cfg.brand ? esc(cfg.brand) : '<img src="/assets/brand/chunky-dunky-logo-light.png" alt="Chunky Dunky" height="34">'}<small>${esc(cfg.sub || '')}</small></div>
           <nav class="dash-nav" id="dNav" aria-label="Sections">${cfg.pages.map((p) => `<a href="#/${esc(p.id)}" data-p="${esc(p.id)}"><span>${esc(p.label)}</span><span class="count" data-badge="${esc(p.id)}" hidden></span></a>`).join('')}</nav>
           <div class="dash-user"><b>${esc(me.name)}</b><small>${esc(me.email)}</small><a href="/">Shop</a><a href="#" id="dOut">Sign out</a></div>
         </aside>

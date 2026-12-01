@@ -1,4 +1,4 @@
-/* Boot nLoot admin dashboard: page-specific styles on top of /shared/dash.css (same palette as the storefront). */
+/* Chunky Dunky admin dashboard: page-specific styles on top of /shared/dash.css (same palette as the storefront). */
 
 /* ---------- accessibility basics ---------- */
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}

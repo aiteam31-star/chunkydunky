@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT: shared browser client  (plain JS, no build step)
+   CHUNKY DUNKY: shared browser client  (plain JS, no build step)
    OWNER: manager. Frontend workers USE this file, they do not edit it.
 
    Include on every page, in this order:

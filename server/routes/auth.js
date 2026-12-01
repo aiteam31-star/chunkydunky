@@ -74,7 +74,7 @@ const slugify = (s) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, 
 
 router.post('/seller/apply', requireAuth, async (req, res) => {
   if (req.user.role !== 'customer') throw new HttpError(403, 'FORBIDDEN', 'Only customer accounts can apply to sell');
-  if (req.user.seller) throw conflict('SELLER_EXISTS', 'You have already applied to sell on Boot nLoot');
+  if (req.user.seller) throw conflict('SELLER_EXISTS', 'You have already applied to sell on Chunky Dunky');
   const b = parse(z.object({ store_name: nonEmptyText(60).min(2), city: text(60).default(''), bio: text(500).default('') }), req.body);
   const initials = b.store_name.split(/\s+/).map((w) => [...w][0] ?? '').join('').slice(0, 2).toUpperCase();
 
@@ -87,7 +87,7 @@ router.post('/seller/apply', requireAuth, async (req, res) => {
     }).select('user_id, slug, store_name, city, bio, initials, since, rating, reviews_count, verified, status').single();
     if (!error) row = data;
     else if (error.code !== '23505') must({ error });
-    else if (/user_id|pkey/i.test(error.message)) throw conflict('SELLER_EXISTS', 'You have already applied to sell on Boot nLoot');
+    else if (/user_id|pkey/i.test(error.message)) throw conflict('SELLER_EXISTS', 'You have already applied to sell on Chunky Dunky');
   }
   if (!row) throw conflict('CONFLICT', 'Could not reserve a store address, please try another store name');
   await audit(req, 'seller.apply', 'seller', req.user.id, { store_name: b.store_name });

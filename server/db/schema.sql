@@ -1,5 +1,5 @@
 -- =====================================================================
--- Boot nLoot: database schema (Supabase Postgres 17)
+-- Chunky Dunky: database schema (Supabase Postgres 17)
 -- Source of truth. Applied through Supabase migrations; also safe to paste
 -- into the Supabase SQL editor on an EMPTY project (it is not re-runnable
 -- on a project that already has these tables).
@@ -96,7 +96,7 @@ create table public.products (
   retail         numeric(12,2) check (retail is null or retail > 0),
   images_json    jsonb not null default '[]'::jsonb check (jsonb_typeof(images_json) = 'array'),
   tryon_type     text check (tryon_type in ('top','shoes','watch','glasses','bag','belt')),
-  verified       boolean not null default false,        -- "Boot nLoot verified" tag, set by admin
+  verified       boolean not null default false,        -- "Chunky Dunky verified" tag, set by admin
   status         text not null default 'pending' check (status in ('pending','live','sold','rejected')),
   is_hidden      boolean not null default false,        -- seller can hide a live product
   reject_reason  text,

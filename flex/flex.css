@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT: Flex Wall pages.   OWNER: Flex UI worker
+   CHUNKY DUNKY: Flex Wall pages.   OWNER: Flex UI worker
    Loads AFTER /styles.css and reuses its tokens (:root), fonts and .btn / .toast / .logo / .eyebrow classes.
    Every class here is prefixed fw- (styles.css still carries an older .fx- flex block: never reuse those names).
    ========================================================== */
@@ -290,7 +290,7 @@ html.fw-lock,html.fw-lock body{overflow:hidden}
 /* ---------- footer ---------- */
 .fw-foot{background:var(--char);color:var(--bg);padding:44px var(--pad) 20px;margin-top:24px}
 .fw-foot-in{max-width:1440px;margin:0 auto;display:flex;gap:18px 40px;flex-wrap:wrap;align-items:center}
-.fw-foot .logo{font-size:30px}
+.fw-foot .logo img{height:64px}
 .fw-foot nav{display:flex;gap:6px 20px;flex-wrap:wrap}
 .fw-foot nav a{font-size:14px;opacity:.85;padding:6px 0}
 .fw-foot nav a:hover{opacity:1;color:var(--acid)}

@@ -343,7 +343,7 @@ describe('auctions', () => {
       const t = threads[0];
       H.assertKeys(t, SHAPES.thread, 'auction thread');
       assert.equal(t.kind, 'auction'); assert.equal(t.status, 'open'); assert.equal(t.agreed_price, 2000); assert.equal(t.my_role, 'buyer');
-      assert.equal(t.seller.store_name, 'Boot nLoot'); assert.equal(t.subject.type, 'lot');
+      assert.equal(t.seller.store_name, 'Chunky Dunky'); assert.equal(t.subject.type, 'lot');
       assert.equal(t.awaiting, null);
       assert.equal(ok(await GET(l.token, '/offers?kind=auction&page_size=100')).body.items.filter((x) => x.subject.id === lots[0].id || x.subject.id === lots[1].id).length, 0, 'the loser has no thread');
       expectStatus(await GET(l.token, `/offers/${t.id}`), 404, 'NOT_FOUND');

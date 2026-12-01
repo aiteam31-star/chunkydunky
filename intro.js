@@ -1,12 +1,12 @@
 ﻿/* ==========================================================
-   BOOT nLOOT â€” cinematic entry intro (4.5 seconds, silent)
+   CHUNKY DUNKY â€” cinematic entry intro (4.5 seconds, silent)
 
    0.0 â€“ 2.9s  Hyperspace tunnel: a monochrome star-field streams
                past the camera while 12 products fly out of the
                vanishing point, one after another, large and
                rotating in real 3D.
    2.75s       Silver light burst.
-   2.85 â€“ 3.9s BOOT n LOOT flies in from deep space, letter by letter.
+   2.85 â€“ 3.9s CHUNKY DUNKY flies in from deep space, letter by letter.
    4.0 â€“ 4.5s  Fly through the wordmark and dissolve into the hero.
 
    Skip: "Skip" button / any key / scroll.   Disable: ?nointro
@@ -61,13 +61,12 @@
   skipBtn.addEventListener('click', () => exit(true));
   el.appendChild(skipBtn);
 
-  /* ---- wordmark letters ---- */
-  'BOOT n LOOT'.split(' ').forEach((word, wi) => {
-    [...word].forEach((ch) => {
-      const s = document.createElement('span');
-      s.className = 'm' + (wi === 1 ? ' n' : ''); s.textContent = ch; mark.appendChild(s); letters.push(s);
-    });
-  });
+  /* ---- wordmark: the Chunky Dunky logo (one piece) ---- */
+  (() => {
+    const s = document.createElement('img');
+    s.className = 'm logo-m'; s.src = '/assets/brand/chunky-dunky-logo-light.png'; s.alt = 'Chunky Dunky'; s.draggable = false;
+    mark.appendChild(s); letters.push(s);
+  })();
 
   /* ---- warp star-field (canvas, true perspective projection) ---- */
   const DPR = Math.min(devicePixelRatio || 1, 1.5);
@@ -186,7 +185,7 @@
         { opacity: 1, filter: 'blur(0px)', transform: 'translate3d(0,0,0) rotateY(0) rotateX(0) scale(1)' },
       ], { duration: LETTER_DUR, delay: i * LETTER_STAGGER, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'forwards' });
       // light ripples across the letters once they land
-      s.animate([{ textShadow: '0 0 40px rgba(210,212,218,.28)', filter: 'brightness(1)' }, { textShadow: '0 0 60px rgba(255,255,255,.9)', filter: 'brightness(1.7)', offset: 0.4 }, { textShadow: '0 0 40px rgba(210,212,218,.28)', filter: 'brightness(1)' }],
+      s.animate([{ filter: 'drop-shadow(0 0 30px rgba(210,212,218,.3)) brightness(1)' }, { filter: 'drop-shadow(0 0 60px rgba(255,255,255,.9)) brightness(1.5)', offset: 0.4 }, { filter: 'drop-shadow(0 0 30px rgba(210,212,218,.3)) brightness(1)' }],
         { duration: 520, delay: LETTER_DUR + i * LETTER_STAGGER - 120 + 80, fill: 'none' });
     });
   }

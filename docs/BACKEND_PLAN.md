@@ -1,4 +1,4 @@
-# Boot nLoot: Backend + Dashboards Build Plan
+# Chunky Dunky: Backend + Dashboards Build Plan
 
 Status: planning. Decisions already made by the owner:
 - Stack: **Supabase (hosted Postgres + Auth + Realtime + Storage)** with a small **Node/Express API deployed as Vercel serverless functions**. NO SQLite: Vercel has no persistent disk, so it would lose data after deploy.

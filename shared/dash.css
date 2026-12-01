@@ -1,4 +1,4 @@
-/* Boot nLoot dashboard kit: base styles for /admin, /seller and /flex management screens.
+/* Chunky Dunky dashboard kit: base styles for /admin, /seller and /flex management screens.
    OWNER: manager (workers add page-specific CSS in their own folder). Same palette as the storefront. */
 :root{
   --bg:#f1eee8; --bg-2:#e8e4dc; --ink:#0b0b0b; --char:#1c1c1e; --char-2:#2a2a2d; --grey:#8a8a8e; --grey-2:#b9b6af;
@@ -22,6 +22,7 @@ small,.muted{color:var(--grey)}
 .dash-side{background:var(--char);color:#eee;padding:20px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
 .dash-brand{font-family:var(--f-display);font-size:22px;letter-spacing:.04em;padding:0 8px}
 .dash-brand em{font-style:normal;color:var(--gold)}
+.dash-brand img{display:block;height:34px;width:auto}
 .dash-brand small{display:block;font:11px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--grey);margin-top:2px}
 .dash-nav{display:flex;flex-direction:column;gap:2px;flex:1;overflow:auto}
 .dash-nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:6px;color:#cfcfd2;text-decoration:none}

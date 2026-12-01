@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT: negotiation UI (Storefront 2, tag SF2)
+   CHUNKY DUNKY: negotiation UI (Storefront 2, tag SF2)
    Implements window.BNL_offers = { openNegotiate(productId), mount(el, threadId|null) -> cleanup(), badge() -> Promise<number> }
    (docs/API_CONTRACT.md section 7).
 
@@ -681,7 +681,7 @@
         html = `<div class="ofr-deal is-off"><span class="eyebrow">Deal expired</span><p>The 48 hour price lock ran out${price != null ? ` (it was ${inr(price)})` : ''}. ${buyer ? 'You can make a fresh offer from the product page.' : ''}</p>${buyer && t.subject.id ? `<a class="btn btn-dark ofr-wide" href="#/product/${esc(t.subject.id)}">Back to the product</a>` : ''}</div>`;
       } else if (t.kind === 'auction' && (eff === 'open' || eff === 'accepted')) {
         html = buyer
-          ? `<div class="ofr-deal"><span class="eyebrow">You won this lot</span><p class="ofr-deal-price">${inr(price)}</p><p class="ofr-fine">Chat with the Boot nLoot team if you have questions, then pay to complete your purchase. Payments in this demo are simulated.</p><button class="btn btn-dark ofr-wide" type="button" data-o="pay" data-part="pay">Pay for this lot</button></div>`
+          ? `<div class="ofr-deal"><span class="eyebrow">You won this lot</span><p class="ofr-deal-price">${inr(price)}</p><p class="ofr-fine">Chat with the Chunky Dunky team if you have questions, then pay to complete your purchase. Payments in this demo are simulated.</p><button class="btn btn-dark ofr-wide" type="button" data-o="pay" data-part="pay">Pay for this lot</button></div>`
           : `<div class="ofr-deal"><span class="eyebrow">Auction deal</span><p>Waiting for the winner to pay ${inr(price)}.</p></div>`;
       } else if (eff === 'completed') {
         html = `<div class="ofr-deal is-done"><span class="eyebrow">${ICON.check} ${t.kind === 'auction' ? 'Paid' : 'Completed'}</span><p>${price != null ? `${inr(price)} · ` : ''}${paidOrder ? 'Your order has been placed.' : 'This deal is complete.'}</p>${buyer ? `<a class="btn btn-line ofr-wide" href="#/orders${paidOrder ? '/' + esc(paidOrder) : ''}">View my order${paidOrder ? '' : 's'}</a>` : ''}</div>`;
@@ -703,7 +703,7 @@
       if (m.kind === 'system') {
         return `<div class="ofr-sys" data-seq="${m.seq}"><span>${esc(m.body)}</span>${when}</div>`;
       }
-      const who = m.mine ? 'You' : m.sender_role === 'buyer' ? t.buyer.name : m.sender_role === 'seller' ? (t.seller.store_name || t.seller.name) : 'Boot nLoot';
+      const who = m.mine ? 'You' : m.sender_role === 'buyer' ? t.buyer.name : m.sender_role === 'seller' ? (t.seller.store_name || t.seller.name) : 'Chunky Dunky';
       if (m.kind === 'offer' || m.kind === 'counter') {
         return `<div class="ofr-msg ${side}" data-seq="${m.seq}"><span class="ofr-who">${esc(who)}</span><div class="ofr-offer" data-offer><span class="ofr-offer-k">${m.kind === 'offer' ? 'Offer' : 'Counter-offer'}</span><b>${inr(m.amount)}</b>${m.body ? `<p>${esc(m.body)}</p>` : ''}</div>${when}</div>`;
       }
@@ -758,7 +758,7 @@
       }
       if (!role) note.textContent = 'You are viewing this negotiation as an administrator (read only).';
       else if (eff === 'declined' || eff === 'expired') note.textContent = 'This negotiation is closed. Start a new one from the item page if you still want it.';
-      else if (t.kind === 'auction' && (eff === 'open' || eff === 'accepted')) note.textContent = 'Auction deals have a fixed price: you can chat with the Boot nLoot team, or pay.';
+      else if (t.kind === 'auction' && (eff === 'open' || eff === 'accepted')) note.textContent = 'Auction deals have a fixed price: you can chat with the Chunky Dunky team, or pay.';
       else note.textContent = '';
     }
 

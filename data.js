@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT — static data kept on the client
+   CHUNKY DUNKY — static data kept on the client
    The catalogue and the sellers now come from the API (see app.js).
    What stays here: the category list used by the shop UI, the condition
    scale, and the STUDENT MARKET demo (a static demo that is not backed

@@ -1,4 +1,4 @@
-# Boot nLoot API contract
+# Chunky Dunky API contract
 
 Authoritative spec for the backend (`/api`), the shared libraries, and the cross-page links between the
 frontends. Workers implement **exactly** this. If something is wrong or missing, report it to the manager;
@@ -124,7 +124,7 @@ Conditions: `Brand New | Like New | Gently Used | Used`. `tryon_type`: `top|shoe
   awaiting: 'buyer'|'seller'|null,   // whose turn it is to answer the latest offer (null when closed/auction)
   my_role: 'buyer'|'seller'|null, my_turn: boolean,
   buyer:  { id, name },
-  seller: { id, name, store_name|null, slug|null },     // for kind 'auction' the seller is the Boot nLoot team
+  seller: { id, name, store_name|null, slug|null },     // for kind 'auction' the seller is the Chunky Dunky team
   subject: { type: 'product'|'lot'|'flex_item', id, title, brand, image },
   created_at, last_message_at }
 ```
@@ -199,7 +199,7 @@ Declined payment (`outcome:'fail'` or card `4000000000000002`) -> `402 PAYMENT_F
 
 `Order = { id, status:'paid'|'cancelled', fulfillment:'placed'|'shipped'|'delivered', total, payment_provider, payment_ref, shipping, created_at, items: OrderItem[] }`
 `OrderItem = { id, product_id|null, lot_id|null, title, brand, image, price, fulfillment_status:'placed'|'shipped'|'delivered', deal_id|null, seller:{ id, store_name, slug }|null }`
-Order `fulfillment`: `delivered` if all items delivered, else `shipped` if all are shipped/delivered, else `placed`. `seller:null` = sold by Boot nLoot (auction win).
+Order `fulfillment`: `delivered` if all items delivered, else `shipped` if all are shipped/delivered, else `placed`. `seller:null` = sold by Chunky Dunky (auction win).
 
 ### 4.5 Offers / negotiation [B] `server/routes/offers.js`
 
@@ -281,7 +281,7 @@ Every auction endpoint first calls `rpc('tick_auctions')`. Every response includ
 | `GET /api/lots/:id` | pub | `{ lot, bids: Bid[] (latest 20, newest first), server_time }` |
 | `POST /api/lots/:id/bids` | shop | body `{ amount }` -> `201 { bid, lot, server_time }`. Rate limit 30/min/user. Errors: `NO_PASS`, `AUCTION_NOT_LIVE`, `LOT_ENDED`, `BID_TOO_LOW`, `ALREADY_LEADING`, `OWN_ITEM`, `FORBIDDEN` |
 
-Winners: when a lot ends with `reserve_met`, SQL creates a thread `kind:'auction'` between the winner and the Boot nLoot admin; it appears in `GET /api/offers`.
+Winners: when a lot ends with `reserve_met`, SQL creates a thread `kind:'auction'` between the winner and the Chunky Dunky admin; it appears in `GET /api/offers`.
 Anti-sniping: a bid within `snipe_window_seconds` (default 120) of a lot's end pushes that lot's `ends_at` to `now + snipe_extension_seconds` (default 120).
 Live updates: browsers subscribe to Realtime on `auction_lots` / `bids` (`BNL.live.subscribe`), with 2 s polling of `GET /api/auctions/:id` as fallback.
 **Bidder privacy:** public bids show only a random pseudonym (`bidder_label`, e.g. `Bidder K7M3Q`, stored on the profile, unique, NOT derived from the user id and the same in every auction).

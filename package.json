@@ -2,7 +2,7 @@
   "name": "boot-nloot",
   "version": "1.0.0",
   "private": true,
-  "description": "Boot nLoot: pre-owned luxury and streetwear marketplace (plain HTML/CSS/JS storefront + Express API on Supabase)",
+  "description": "Chunky Dunky: pre-owned luxury and streetwear marketplace (plain HTML/CSS/JS storefront + Express API on Supabase)",
   "type": "module",
   "engines": {
     "node": ">=20"

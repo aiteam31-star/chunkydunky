@@ -1,4 +1,4 @@
-/* Boot nLoot admin dashboard.
+/* Chunky Dunky admin dashboard.
    Plain JS on top of the shared kit: /bnl-client.js (BNL) and /shared/dash.js (Dash).
    Pages (hash routes): #/overview  #/sellers  #/products  #/auctions[/<id>]  #/orders  #/offers[/<id>]  #/users  #/flex  #/audit
 
@@ -9,7 +9,7 @@
 
   const app = document.getElementById('app');
   if (!window.BNL || !window.Dash) {
-    app.innerHTML = '<div class="gate"><div class="card"><h1>Boot nLoot Admin</h1><p class="error-text">The dashboard scripts did not load. Check your connection and reload.</p></div></div>';
+    app.innerHTML = '<div class="gate"><div class="card"><h1>Chunky Dunky Admin</h1><p class="error-text">The dashboard scripts did not load. Check your connection and reload.</p></div></div>';
     return;
   }
 
@@ -219,7 +219,7 @@
   };
   let lastHash = null;
   function after(main, title) {
-    document.title = `${title} | Admin | Boot nLoot`;
+    document.title = `${title} | Admin | Chunky Dunky`;
     if (lastHash !== null && lastHash !== location.hash) { const h = $('h1', main); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
     lastHash = location.hash;
     // on phones the section bar scrolls sideways: keep the current section in view
@@ -391,7 +391,7 @@
   const PRODUCT_TABS = [{ id: 'pending', label: 'Pending approval' }, { id: 'live', label: 'Live' }, { id: 'sold', label: 'Sold' }, { id: 'rejected', label: 'Rejected' }, { id: 'all', label: 'All' }];
 
   function productBadges(p) {
-    return `${Dash.badge(p.status)}${p.verified ? ' ' + chip('ok', 'Boot nLoot verified') : ''}${p.is_hidden ? ' ' + chip('muted', 'Hidden by seller') : ''}${p.in_auction ? ' ' + chip('info', 'In auction') : ''}`;
+    return `${Dash.badge(p.status)}${p.verified ? ' ' + chip('ok', 'Chunky Dunky verified') : ''}${p.is_hidden ? ' ' + chip('muted', 'Hidden by seller') : ''}${p.in_auction ? ' ' + chip('info', 'In auction') : ''}`;
   }
   function productActions(p, { modal = false } = {}) {
     const id = esc(p.id), n = esc(p.name);
@@ -401,7 +401,7 @@
     if (p.status === 'pending' || p.status === 'live') b.push(`<button type="button" class="btn btn-sm btn-danger" data-pact="reject" data-id="${id}" aria-label="Reject ${n}">Reject</button>`);
     b.push(p.verified
       ? `<button type="button" class="btn btn-sm" data-pact="unverify" data-id="${id}" aria-label="Remove verified badge from ${n}">Remove verified</button>`
-      : `<button type="button" class="btn btn-sm" data-pact="verify" data-id="${id}" aria-label="Mark ${n} as Boot nLoot verified">Mark verified</button>`);
+      : `<button type="button" class="btn btn-sm" data-pact="verify" data-id="${id}" aria-label="Mark ${n} as Chunky Dunky verified">Mark verified</button>`);
     if (!modal) b.unshift(`<button type="button" class="btn btn-sm" data-pview="${id}" aria-label="Review ${n}">Review</button>`);
     return `<div class="row actions">${b.join('')}</div>`;
   }
@@ -424,7 +424,7 @@
       if (reason === null) return false;
       return !!(await patch({ status: 'rejected', reject_reason: reason }, 'Product rejected. The seller can see your reason.'));
     }
-    if (action === 'verify') return !!(await patch({ verified: true }, 'Marked as Boot nLoot verified.'));
+    if (action === 'verify') return !!(await patch({ verified: true }, 'Marked as Chunky Dunky verified.'));
     if (action === 'unverify') return !!(await patch({ verified: false }, 'Verified badge removed.'));
     return false;
   }
@@ -642,7 +642,7 @@
     publish: { label: 'Publish', ok: 'Auction published', okText: 'Publish', danger: false, msg: 'Publishing makes this auction visible to customers as scheduled. They can buy passes straight away, and it goes live automatically at the start time. You can still edit it until the first pass is sold or the auction starts.' },
     unpublish: { label: 'Unpublish', ok: 'Auction moved back to draft', okText: 'Unpublish', danger: false, msg: 'This hides the auction from customers and returns it to draft so you can keep editing. It is only possible while no pass has been sold.' },
     start: { label: 'Start now', ok: 'Auction is live', okText: 'Start now', danger: false, msg: 'The auction goes live immediately: its start time moves to now and everyone holding a pass can bid right away.' },
-    stop: { label: 'Stop now', ok: 'Auction stopped', okText: 'Stop and settle', danger: true, msg: 'This ends the auction now and settles every lot. Lots whose reserve was met go to the highest bidder, who gets a deal thread with Boot nLoot to pay; the rest are marked unsold. This cannot be undone.' },
+    stop: { label: 'Stop now', ok: 'Auction stopped', okText: 'Stop and settle', danger: true, msg: 'This ends the auction now and settles every lot. Lots whose reserve was met go to the highest bidder, who gets a deal thread with Chunky Dunky to pay; the rest are marked unsold. This cannot be undone.' },
   };
 
   async function renderAuctionDetail(main, ctx) {
@@ -953,7 +953,7 @@
       if (a.status !== 'ended') { el.results.innerHTML = ''; return; }
       if (!deals) { el.results.innerHTML = '<section class="card"><div class="loading">Loading results…</div></section>'; await loadDeals(); if (!alive()) return; }
       setHtml(el.results, `<section class="card">${cardHead('Results')}
-        <p class="muted mb">Winners get a deal thread with Boot nLoot and pay from it. You can chat with them there.</p>
+        <p class="muted mb">Winners get a deal thread with Chunky Dunky and pay from it. You can chat with them there.</p>
         ${Dash.table({
           empty: 'No lots',
           rows: data.lots,
@@ -1034,7 +1034,7 @@
         rows: o.items,
         columns: [
           { label: 'Item', render: (i) => `<div class="cell-main">${Dash.thumb(i.image)}<div class="who"><span class="t">${esc(i.title)}</span><small>${esc(i.brand || '')}${i.deal_id ? ' · negotiated deal' : ''}${i.lot_id ? ' · auction lot' : ''}</small></div></div>` },
-          { label: 'Seller', render: (i) => esc(i.seller ? i.seller.store_name : 'Boot nLoot') },
+          { label: 'Seller', render: (i) => esc(i.seller ? i.seller.store_name : 'Chunky Dunky') },
           { label: 'Price', num: true, render: (i) => esc(inr(i.price)) },
           { label: 'Fulfilment', render: (i) => fulfilChip(i.fulfillment_status) },
         ],
@@ -1134,7 +1134,7 @@
     if (!alive()) return;
     let { thread: t, messages } = view;
     const canChat = () => t.my_role === 'seller' && ['open', 'accepted', 'completed'].includes(t.status);
-    const label = (m) => (m.sender_role === 'buyer' ? t.buyer.name : m.sender_role === 'seller' ? (t.kind === 'auction' ? 'Boot nLoot' : t.seller.store_name || t.seller.name) : 'Notice');
+    const label = (m) => (m.sender_role === 'buyer' ? t.buyer.name : m.sender_role === 'seller' ? (t.kind === 'auction' ? 'Chunky Dunky' : t.seller.store_name || t.seller.name) : 'Notice');
     const msgHtml = (m) => (m.sender_role === 'system' || m.kind === 'system'
       ? `<li class="msg system" data-seq="${esc(m.seq)}"><span>${esc(m.body)}</span><small>${esc(when(m.created_at))}</small></li>`
       : `<li class="msg ${esc(m.sender_role)}${m.mine ? ' mine' : ''}" data-seq="${esc(m.seq)}"><div class="msg-meta"><b>${esc(label(m))}</b> <span class="role">${esc(m.sender_role)}</span> · ${esc(when(m.created_at))}</div>
@@ -1151,7 +1151,7 @@
       head.innerHTML = `<div class="page-head"><div class="thread-title">${Dash.thumb(t.subject && t.subject.image)}<div><h1>${esc(t.subject ? t.subject.title : 'Negotiation')}</h1>
         <p class="meta-line">${Dash.badge(t.effective_status)} <span>${esc(KIND_LABEL[t.kind] || t.kind)}</span> <span>${esc(t.subject ? t.subject.brand : '')}</span></p></div></div></div>
         <div class="card"><dl class="kv wide">
-          <dt>Buyer</dt><dd>${esc(t.buyer.name)}</dd><dt>Seller</dt><dd>${esc(t.kind === 'auction' ? 'Boot nLoot' : t.seller.store_name || t.seller.name)}</dd>
+          <dt>Buyer</dt><dd>${esc(t.buyer.name)}</dd><dt>Seller</dt><dd>${esc(t.kind === 'auction' ? 'Chunky Dunky' : t.seller.store_name || t.seller.name)}</dd>
           <dt>List price</dt><dd>${t.list_price !== null ? esc(inr(t.list_price)) : DASH}</dd><dt>Last offer</dt><dd>${t.last_offer_amount !== null ? esc(inr(t.last_offer_amount)) : DASH}</dd>
           <dt>Agreed price</dt><dd>${t.agreed_price !== null ? `<strong>${esc(inr(t.agreed_price))}</strong>` : DASH}</dd>
           ${t.expires_at ? `<dt>Deal expires</dt><dd>${esc(fullDate(t.expires_at))}</dd>` : ''}
@@ -1172,7 +1172,7 @@
       } else {
         formBox.innerHTML = `<p class="readonly-note">${t.my_role === 'seller'
           ? 'This negotiation is closed, so no more messages can be sent.'
-          : 'Read-only view. Admins can read every negotiation, and can chat only in auction deal threads where Boot nLoot is the seller.'}</p>`;
+          : 'Read-only view. Admins can read every negotiation, and can chat only in auction deal threads where Chunky Dunky is the seller.'}</p>`;
       }
     };
     const paintMsgs = (scroll) => {
@@ -1420,6 +1420,6 @@
     ],
   }).catch((e) => {
     console.error(e);
-    app.innerHTML = `<div class="gate"><div class="card"><h1>Boot nLoot Admin</h1><p class="error-text" role="alert">${esc(friendly(e) || 'The dashboard could not start.')}</p><button type="button" class="btn" onclick="location.reload()">Reload</button></div></div>`;
+    app.innerHTML = `<div class="gate"><div class="card"><h1>Chunky Dunky Admin</h1><p class="error-text" role="alert">${esc(friendly(e) || 'The dashboard could not start.')}</p><button type="button" class="btn" onclick="location.reload()">Reload</button></div></div>`;
   });
 })();

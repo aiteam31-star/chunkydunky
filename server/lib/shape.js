@@ -132,8 +132,8 @@ export async function toThreads(rows, meId = null) {
       buyer: { id: t.buyer_id, name: nameOf[t.buyer_id] ?? 'Customer' },
       seller: {
         id: t.seller_id,
-        name: t.kind === 'auction' ? 'Boot nLoot' : (nameOf[t.seller_id] ?? 'Seller'),
-        store_name: t.kind === 'auction' ? 'Boot nLoot' : (sellerStore?.store_name ?? null),
+        name: t.kind === 'auction' ? 'Chunky Dunky' : (nameOf[t.seller_id] ?? 'Seller'),
+        store_name: t.kind === 'auction' ? 'Chunky Dunky' : (sellerStore?.store_name ?? null),
         slug: sellerStore?.slug ?? null,
       },
       subject: {
@@ -181,7 +181,7 @@ export function fulfillmentOf(items) {
 
 /**
  * Shape order rows (fetched with ORDER_SELECT) into contract Orders. withBuyer adds { buyer:{id,name,email} } (admin views only).
- * Item `seller` is null for a sale by Boot nLoot itself (auction win); a seller whose store row is gone shows as "Seller".
+ * Item `seller` is null for a sale by Chunky Dunky itself (auction win); a seller whose store row is gone shows as "Seller".
  */
 export async function shapeOrders(rows, { withBuyer = false } = {}) {
   if (!rows.length) return [];

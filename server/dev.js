@@ -27,7 +27,7 @@ site.use((_req, res) => res.status(404).type('text/plain').send('Not found'));
 const port = Number(process.env.PORT) || 3000;
 site.listen(port, () => {
   const missing = requireServerEnv();
-  console.log(`\n  Boot nLoot running at http://localhost:${port}`);
+  console.log(`\n  Chunky Dunky running at http://localhost:${port}`);
   console.log(`  Supabase project: ${config.supabaseUrl || '(SUPABASE_URL missing)'}`);
   console.log(missing.length
     ? `  !! Missing in .env: ${missing.join(', ')}  (the API will answer 500 until it is set)\n`

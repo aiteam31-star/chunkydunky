@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT: styles for offers-ui.js (.ofr-*) and auction-ui.js (.bauc-*)   (Storefront 2, tag SF2)
+   CHUNKY DUNKY: styles for offers-ui.js (.ofr-*) and auction-ui.js (.bauc-*)   (Storefront 2, tag SF2)
    Reuses the design tokens from styles.css (:root). Everything is scoped under these two prefixes so it never
    clashes with Storefront 1's CSS (the old mock auction in styles.css uses .auc-*, so this file uses .bauc-*).
    Reuses the shared .btn / .btn-dark / .btn-line / .btn-gold / .btn-sm / .display / .eyebrow / .section / .wrap classes.

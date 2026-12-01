@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT — price trend (DEMO)
+   CHUNKY DUNKY — price trend (DEMO)
    * Product cards: a green ▲ / red ▼ change tag beside the price.
    * Product page: a price-history graph beside the product, with a
      12-month line, hover tooltips and a 30-day forecast.

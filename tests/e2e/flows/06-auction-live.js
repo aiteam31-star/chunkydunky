@@ -199,7 +199,7 @@ export default async function run({ browser, lib }) {
       const o = await ap.locator('main#app').innerText();
       check('the order appears in My orders with the lot and 1,200', /Live Lot A/i.test(o) && /1,200/.test(o), o.replace(/\n/g, ' ').slice(0, 200));
       await ap.locator('.order-card').first().click(); await ap.waitForSelector('.order-item');
-      check('order says "Sold by Boot nLoot"', /Sold by Boot nLoot/i.test(await ap.locator('main#app').innerText()));
+      check('order says "Sold by Chunky Dunky"', /Sold by Chunky Dunky/i.test(await ap.locator('main#app').innerText()));
       await shot(A, '06-order');
       const l = await db().from('auction_lots').select('status,final_price').eq('id', lotA.id).single();
       check('lot is marked sold at 1,200', l.data.status === 'sold' && Number(l.data.final_price) === 1200, JSON.stringify(l.data));

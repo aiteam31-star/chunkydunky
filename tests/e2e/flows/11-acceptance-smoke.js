@@ -165,7 +165,7 @@ export default async function run({ browser, lib }) {
       const h = await waitFor(async () => { try { const r = await fetch(`http://localhost:${port}/api/health`); return r.ok ? r.json() : null; } catch { return null; } }, { timeout: 30000, what: 'npm run dev' });
       check('`npm run dev` (node --watch --env-file=.env server/dev.js) serves /api/health configured:true', h.ok && h.configured === true);
       const html = await (await fetch(`http://localhost:${port}/`)).text();
-      check('`npm run dev` serves the storefront index.html', /<title>Boot nLoot/.test(html));
+      check('`npm run dev` serves the storefront index.html', /<title>Chunky Dunky/.test(html));
       const items = (await (await fetch(`http://localhost:${port}/api/products?page_size=1`)).json());
       check('`npm run dev` serves the seeded catalogue (>= 24 live products)', items.total >= 24, String(items.total));
       for (const p of ['/admin/', '/seller/', '/flex/', '/shared/dash.js', '/vendor/supabase.js', '/offers-ui.js', '/auction-ui.js', '/collections.js']) {

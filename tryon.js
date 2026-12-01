@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT — Virtual try-on (DEMO), opened from a product page.
+   CHUNKY DUNKY — Virtual try-on (DEMO), opened from a product page.
    Press "Try it on" on a jacket -> a pop-up asks for your photo ->
    a simulated "AI" scan runs -> the jacket appears on you.
    No model runs here: the scan is an animation and the fit is an
@@ -246,7 +246,7 @@
     const ji = new Image();
     ji.onload = () => {
       g.drawImage(ji, -jw / 2, -jh / 2, jw, jh); g.restore();
-      g.fillStyle = 'rgba(241,238,232,.85)'; g.font = '600 22px Inter, sans-serif'; g.fillText('BOOT nLOOT · virtual try-on (demo)', 28, H - 28);
+      g.fillStyle = 'rgba(241,238,232,.85)'; g.font = '600 22px Inter, sans-serif'; g.fillText('CHUNKY DUNKY · virtual try-on (demo)', 28, H - 28);
       try {
         cv.toBlob((b) => {
           if (!b) return B().toast('Could not save the image in this browser.');

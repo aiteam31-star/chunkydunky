@@ -1,4 +1,4 @@
-﻿# Boot nLoot
+﻿# Chunky Dunky
 
 A marketplace for pre-owned luxury and streetwear (sneakers, clothing, watches, bags, accessories).
 Sellers list pieces, customers **negotiate with the seller on the platform** (there is no "Buy now"),
@@ -144,7 +144,7 @@ and removed afterwards; the seeded rows are never changed). They sign in with re
    git init -b main
    git add .
    git status            # .env must NOT be listed (it is git-ignored)
-   git commit -m "Boot nLoot"
+   git commit -m "Chunky Dunky"
    git remote add origin https://github.com/<you>/<new-repo>.git
    git push -u origin main
    ```

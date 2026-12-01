@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT: auction UI (Storefront 2, tag SF2)
+   CHUNKY DUNKY: auction UI (Storefront 2, tag SF2)
    Implements window.BNL_auction = { html() -> string, init(), destroy() }   (docs/API_CONTRACT.md section 7)
 
    html()    the home-page auction section: <section id="auction" class="section bauc">

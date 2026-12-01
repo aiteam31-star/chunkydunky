@@ -1,5 +1,5 @@
 /* ==========================================================
-   BOOT nLOOT: Flex Wall (public community pages)   OWNER: Flex UI worker
+   CHUNKY DUNKY: Flex Wall (public community pages)   OWNER: Flex UI worker
      /flex/            community feed + top collectors
      /flex/?u=handle   one collector's wall (profile)
      /flex/?me=1       manage my wall (profile + pieces)
@@ -204,7 +204,7 @@
 
   const feed = { items: [], seen: new Set(), page: 0, total: 0, busy: false, alive: () => false };
 
-  function setTitle(t) { document.title = t ? `${t} | Boot nLoot` : 'Flex Wall | Boot nLoot'; }
+  function setTitle(t) { document.title = t ? `${t} | Chunky Dunky` : 'Flex Wall | Chunky Dunky'; }
 
   /* ==========================================================
      HEADER
@@ -385,7 +385,7 @@
           <p class="fw-err" id="fwQMsgErr" role="alert"></p>
         </div>
         <div class="fw-alert" id="fwQAlert" role="alert" hidden></div>
-        <p class="fw-fine">A quote is a price you would pay, sent to the owner. It is not a purchase and nothing is charged: payments on Boot nLoot are simulated. The owner replies in their offers inbox.</p>
+        <p class="fw-fine">A quote is a price you would pay, sent to the owner. It is not a purchase and nothing is charged: payments on Chunky Dunky are simulated. The owner replies in their offers inbox.</p>
         <div class="fw-dlg-actions">
           <button class="btn btn-dark" type="submit" id="fwQSubmit">Send quote</button>
           <button class="btn btn-line" type="button" data-act="close">Cancel</button>
@@ -441,7 +441,7 @@
       <div class="fw-success">
         <span class="fw-tick">${I.check}</span>
         <h2 class="fw-dtitle" id="fwDlgTitle">Quote sent</h2>
-        <p class="fw-p">You offered <strong>${esc(fullInr(amount))}</strong> for <strong>${esc(it.title)}</strong>. ${esc(it.owner ? it.owner.name : 'The owner')} will reply in their offers inbox, and you can read the answer and keep chatting from your own offers inbox. Nothing has been charged: payments on Boot nLoot are simulated.</p>
+        <p class="fw-p">You offered <strong>${esc(fullInr(amount))}</strong> for <strong>${esc(it.title)}</strong>. ${esc(it.owner ? it.owner.name : 'The owner')} will reply in their offers inbox, and you can read the answer and keep chatting from your own offers inbox. Nothing has been charged: payments on Chunky Dunky are simulated.</p>
         <div class="fw-dlg-actions">
           <a class="btn btn-dark" href="${esc(threadHref(tid))}" data-autofocus>Open the conversation ${I.arrow}</a>
           <button class="btn btn-line" type="button" data-act="close">Keep browsing</button>
@@ -602,7 +602,7 @@
         </ul>
         <div class="fw-pf-actions" id="fwPfActions"></div>
       </section>
-      ${p.is_me && p.hidden_by_admin ? `<div class="fw-alert" role="note">${I.alert}<span>A Boot nLoot moderator has hidden this wall. Only you and the moderators can see it, and it is not on the feed or the leaderboard. You cannot make it public again yourself.</span></div>`
+      ${p.is_me && p.hidden_by_admin ? `<div class="fw-alert" role="note">${I.alert}<span>A Chunky Dunky moderator has hidden this wall. Only you and the moderators can see it, and it is not on the feed or the leaderboard. You cannot make it public again yourself.</span></div>`
         : p.is_me && !p.is_public ? `<div class="fw-alert is-info" role="note">${I.lock}<span>Only you can see this wall. Switch on <b>Public wall</b> in <a href="/flex/?me=1">My wall</a> to appear on the feed and the leaderboard.</span></div>` : ''}
       <section class="fw-feed" aria-labelledby="fwPiecesH">
         <div class="fw-bar"><h2 class="fw-h2" id="fwPiecesH">Pieces</h2><p class="fw-count">${esc(plural(items.length, 'piece'))}${p.is_me && privCount ? ` (${privCount} private, visible only to you)` : ''}</p></div>
@@ -660,7 +660,7 @@
     if (!/^[a-z0-9_]*$/.test(h)) return { ok: false, text: 'Only lowercase letters, numbers and underscores are allowed (no spaces, dashes or symbols).' };
     if (h.length < 3) return { ok: false, text: `Too short: ${h.length} of at least 3 characters.` };
     if (h.length > 24) return { ok: false, text: `Too long: ${h.length} characters, the limit is 24.` };
-    if (RESERVED.includes(h)) return { ok: false, text: `"${h}" is reserved by Boot nLoot. Pick another handle.` };
+    if (RESERVED.includes(h)) return { ok: false, text: `"${h}" is reserved by Chunky Dunky. Pick another handle.` };
     return { ok: true, text: `Looks good. Your wall will live at /flex/?u=${h}` };
   }
 
@@ -754,7 +754,7 @@
     const head = manageHead;
     if (!m) {
       main.innerHTML = `<div class="fw-wrap">${head('Show off what you collect, and hear what other collectors would pay for it.')}
-        <div class="fw-state"><h2 class="fw-state-h">Sign in to manage your wall</h2><p>Your wall is tied to your Boot nLoot account. Sign in or register, and you will come straight back here.</p>
+        <div class="fw-state"><h2 class="fw-state-h">Sign in to manage your wall</h2><p>Your wall is tied to your Chunky Dunky account. Sign in or register, and you will come straight back here.</p>
         <div class="fw-state-act"><a class="btn btn-dark" href="${esc(loginHref())}">Sign in or register</a><a class="btn btn-line" href="/flex/">Browse the feed</a></div></div></div>`;
       return;
     }
@@ -1133,7 +1133,7 @@
     try {
       await BNL.ready;
     } catch (e) {
-      $('#fwMain').innerHTML = `<div class="fw-wrap">${stateBlock({ title: 'The Flex Wall is unavailable', text: 'We could not reach Boot nLoot just now. Check your connection and try again.', actions: '<button class="btn btn-dark btn-sm" type="button" onclick="location.reload()">Reload</button>', kind: 'is-error' })}</div>`;
+      $('#fwMain').innerHTML = `<div class="fw-wrap">${stateBlock({ title: 'The Flex Wall is unavailable', text: 'We could not reach Chunky Dunky just now. Check your connection and try again.', actions: '<button class="btn btn-dark btn-sm" type="button" onclick="location.reload()">Reload</button>', kind: 'is-error' })}</div>`;
       renderNav({ name: 'feed' });
       return;
     }

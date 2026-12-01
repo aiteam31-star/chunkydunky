@@ -1,5 +1,5 @@
 ﻿/* ==========================================================
-   BOOT nLOOT — storefront (core shop)
+   CHUNKY DUNKY — storefront (core shop)
    Live data from /api through the shared client (bnl-client.js).
    Payments are SIMULATED: no real money moves anywhere on this site.
    Owner: Storefront 1 (SF1). Negotiation UI (offers-ui.js) and the auction
@@ -19,7 +19,7 @@ const inr = FMT.inr || ((n) => (n === null || n === undefined || Number.isNaN(Nu
 const fmtDateTime = FMT.dateTime || ((iso) => (iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''));
 const fmtDate = FMT.date || ((iso) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''));
 const FB = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="#2a2a2d"/><text x="200" y="262" font-family="Impact,Arial" font-size="44" fill="#8a8a8e" text-anchor="middle">BOOT nLOOT</text></svg>');
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="#2a2a2d"/><text x="200" y="262" font-family="Impact,Arial" font-size="44" fill="#8a8a8e" text-anchor="middle">CHUNKY DUNKY</text></svg>');
 window.__FB = FB;
 const IMG = (ref, w = 800) => {
   if (!ref) return FB;
@@ -171,7 +171,7 @@ function errMsg(e) {
   if (!e) return 'Something went wrong. Please try again.';
   const d = e.details;
   switch (e.code) {
-    case 'NETWORK': return 'Can\'t reach Boot nLoot right now. Check your connection and try again.';
+    case 'NETWORK': return 'Can\'t reach Chunky Dunky right now. Check your connection and try again.';
     case 'UNAUTHENTICATED': return 'Please sign in to continue.';
     case 'ACCOUNT_SUSPENDED': return 'This account is suspended, so that is not available. Contact support if you think this is a mistake.';
     case 'FORBIDDEN': return 'Your account can\'t do that.';
@@ -186,7 +186,7 @@ function errMsg(e) {
     case 'PAYMENT_FAILED': return 'Your card was declined (simulated). No money was taken and your bag is unchanged.';
     case 'EMAIL_TAKEN': return 'That email already has an account. Try signing in instead.';
     case 'INVALID_LOGIN': return 'Wrong email or password.';
-    case 'SELLER_EXISTS': return 'You have already applied to sell on Boot nLoot.';
+    case 'SELLER_EXISTS': return 'You have already applied to sell on Chunky Dunky.';
     case 'RATE_LIMITED': return 'Too many attempts. Please wait a minute and try again.';
     case 'NOT_FOUND': return 'We could not find that.';
     case 'PAYLOAD_TOO_LARGE': return 'That upload is too large.';
@@ -253,7 +253,7 @@ function trapTab(e) {
    REUSABLE COMPONENTS
    ========================================================== */
 function verifyTag(p) {
-  if (p.student) return `<span class="vtag stu" title="Peer-to-peer listing by a student seller. Not authenticated by Boot nLoot.">STUDENT RESALE</span>`;
+  if (p.student) return `<span class="vtag stu" title="Peer-to-peer listing by a student seller. Not authenticated by Chunky Dunky.">STUDENT RESALE</span>`;
   return p.verified
     ? `<span class="vtag ok" title="Seller identity verified (demo). Not an authentication of the item.">${ICON.check}VERIFIED</span>`
     : `<span class="vtag no" title="This listing has not been verified.">${ICON.warn}UNVERIFIED</span>`;
@@ -381,8 +381,8 @@ function heroHTML() {
     <div class="hero-visual">
       <div class="hero-stamp" aria-hidden="true">
         <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" fill="#0b0b0b"/><defs><path id="circ" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs>
-        <text font-family="Space Mono,monospace" font-size="10.5" fill="#f1eee8"><textPath href="#circ" textLength="274" lengthAdjust="spacing">PRE-OWNED ✦ CURATED ✦ BOOT nLOOT ✦ </textPath></text>
-        <text x="60" y="70" text-anchor="middle" font-family="Instrument Serif,serif" font-style="italic" font-size="30" fill="#d9d3c5">n</text></svg>
+        <text font-family="Space Mono,monospace" font-size="10.5" fill="#f1eee8"><textPath href="#circ" textLength="274" lengthAdjust="spacing">PRE-OWNED ✦ CURATED ✦ CHUNKY DUNKY ✦ </textPath></text>
+        <text x="60" y="70" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="27" fill="#d9d3c5">CD</text></svg>
       </div>
       ${picks[0] ? `<div class="price-tag">${esc(clip(picks[0].name, 26))}<strong>${inr(picks[0].price)}</strong></div>` : ''}
       ${tile(picks[0], 'hv-a', 900, true)}${tile(picks[1], 'hv-b', 700, true)}${tile(picks[2], 'hv-c', 700, true)}
@@ -471,7 +471,7 @@ function sellersHTML() {
   return `
   <section class="section sellers" id="sellers">
     <div class="wrap">
-      <div class="sec-head reveal"><h2 class="display">Meet the <em>sellers</em></h2><p>No faceless listings. Every piece on Boot nLoot has a name, a city and a store behind it.</p></div>
+      <div class="sec-head reveal"><h2 class="display">Meet the <em>sellers</em></h2><p>No faceless listings. Every piece on Chunky Dunky has a name, a city and a store behind it.</p></div>
       <div class="vgrid">${SELLERS.list.map(VendorCard).join('')}</div>
     </div>
   </section>`;
@@ -495,19 +495,19 @@ function footerHTML() {
     <form id="newsletterForm"><input type="email" placeholder="Email" aria-label="Email" required><button class="btn btn-dark">Subscribe</button></form>
   </div>
   <div class="fcols">
-    <div><a class="logo" href="#/" data-action="go-home">BOOT<em>n</em>LOOT</a></div>
+    <div><a class="logo" href="#/" data-action="go-home" aria-label="Chunky Dunky home"><img src="/assets/brand/chunky-dunky-logo-light.png" alt="Chunky Dunky" width="150" height="72"></a></div>
     <div><ul><li><button data-action="shop-all">Shop all</button></li><li><button data-action="go-sellers">Sellers</button></li><li><button data-action="go-students">Student market</button></li><li><button data-action="go-auction">Auctions</button></li><li><a href="/flex/">Flex Wall</a></li></ul></div>
     <div><ul><li><button data-action="info" data-key="about">About us</button></li><li><button data-action="info" data-key="contact">Contact</button></li><li><button data-action="become-seller">Become a seller</button></li><li><button data-action="info" data-key="instagram">Instagram</button></li></ul></div>
     <div><ul><li><button data-action="info" data-key="terms">Terms &amp; conditions</button></li><li><button data-action="info" data-key="privacy">Privacy policy</button></li></ul></div>
   </div>
-  <div class="fbase"><span>© 2026 Boot nLoot · Demo only</span><span>Simulated payments · Stock photography</span></div>`;
+  <div class="fbase"><span>© 2026 Chunky Dunky · Demo only</span><span>Simulated payments · Stock photography</span></div>`;
 }
 
 /* ==========================================================
    VIEWS
    ========================================================== */
 const app = $('#app');
-function setTitle(t) { document.title = t ? `${t} | Boot nLoot` : 'Boot nLoot — Pre-Owned Luxury & Streetwear'; }
+function setTitle(t) { document.title = t ? `${t} | Chunky Dunky` : 'Chunky Dunky — Pre-Owned Luxury & Streetwear'; }
 function unmountView() {
   if (S.cleanup) { const c = S.cleanup; S.cleanup = null; safe(c); }
 }
@@ -599,10 +599,10 @@ function productHTML(p) {
   const v = p.student ? vendorOf(p.vendor) : p.seller, d = discount(p);
   const ci = CONDITIONS.indexOf(p.cond);
   const auth = p.student
-    ? `<div class="auth-box no">${ICON.warn}<div><strong>Student-to-student listing.</strong><br>This is a peer sale. Boot nLoot has not authenticated or inspected the item. Check it in person and meet in a public place on campus (demo guidance).</div></div>`
+    ? `<div class="auth-box no">${ICON.warn}<div><strong>Student-to-student listing.</strong><br>This is a peer sale. Chunky Dunky has not authenticated or inspected the item. Check it in person and meet in a public place on campus (demo guidance).</div></div>`
     : p.verified
     ? `<div class="auth-box ok">${ICON.shield}<div><strong>Verified listing (demo).</strong><br>The seller's identity has been verified for this listing. This is not an authentication of the item itself. Ask the seller for proof of purchase before buying.</div></div>`
-    : `<div class="auth-box no">${ICON.warn}<div><strong>Unverified listing.</strong><br>The seller has not completed verification for this item. Boot nLoot makes no claim about its authenticity.</div></div>`;
+    : `<div class="auth-box no">${ICON.warn}<div><strong>Unverified listing.</strong><br>The seller has not completed verification for this item. Chunky Dunky makes no claim about its authenticity.</div></div>`;
   const imgs = Array.isArray(p.images) && p.images.length > 1 ? p.images : [];
   const sellerBox = !v ? '' : p.student
     ? `<div class="seller-box"><div class="l"><span class="avatar" style="background:${esc(v.tone)}" aria-hidden="true">${esc(v.initials)}</span><div><strong>${esc(v.name)}</strong><small>${esc(v.course)} · ${esc(v.city)} · Student seller</small></div></div></div>`
@@ -863,7 +863,7 @@ async function submitAuth(form) {
     const profile = mode === 'register' ? await B.auth.register({ name, email, password }) : await B.auth.signIn(email, password);
     const w = S.authWait; S.authWait = null; S.authOpen = false;
     closeModal();
-    toast(mode === 'register' ? `Welcome to Boot nLoot, ${firstName(profile.name)}.` : `Welcome back, ${firstName(profile.name)}.`);
+    toast(mode === 'register' ? `Welcome to Chunky Dunky, ${firstName(profile.name)}.` : `Welcome back, ${firstName(profile.name)}.`);
     if (w) w.done(profile);
   } catch (e) {
     if (e && e.code === 'ACCOUNT_SUSPENDED' && B.auth) { try { await B.auth.signOut(); } catch (x) { /* ignore */ } }
@@ -1100,7 +1100,7 @@ function showStudents() {
       </div>
       <div class="result-bar"><span role="status">Showing ${list.length} of ${all.length} listings in ${esc(city)} · Prices in ₹</span></div>
       <div class="grid">${list.length ? list.map(ProductCard).join('') : '<div class="empty"><h3>No listings here yet</h3><p>Check another category.</p></div>'}</div>
-      <p class="fine">Student-to-student resale · Static demo listings: they can't be added to the bag or negotiated · Not authenticated or inspected by Boot nLoot</p>
+      <p class="fine">Student-to-student resale · Static demo listings: they can't be added to the bag or negotiated · Not authenticated or inspected by Chunky Dunky</p>
     </div>
   </section>`, 'students');
   setNav('students'); window.scrollTo(0, 0);
@@ -1567,7 +1567,7 @@ async function showOrder(id) {
           <div class="order-item">
             <img src="${esc(IMG(it.image, 240))}" alt="" loading="lazy" onerror="this.onerror=null;this.src=window.__FB">
             <div class="oi-main"><small>${esc(it.brand || '')}</small><strong>${esc(it.title)}</strong>
-              <span class="oi-by">Sold by ${it.seller ? (it.seller.slug ? `<a href="#/store/${encodeURIComponent(it.seller.slug)}">${esc(it.seller.store_name)}</a>` : esc(it.seller.store_name)) : 'Boot nLoot'}</span>
+              <span class="oi-by">Sold by ${it.seller ? (it.seller.slug ? `<a href="#/store/${encodeURIComponent(it.seller.slug)}">${esc(it.seller.store_name)}</a>` : esc(it.seller.store_name)) : 'Chunky Dunky'}</span>
               ${it.deal_id ? `<span class="li-tag deal">${ICON.tag}Negotiated price</span>` : ''}
               <div class="oi-status">${pill(FULFIL[it.fulfillment_status] || it.fulfillment_status, it.fulfillment_status === 'delivered' ? 'ok' : '')}${trackHTML(it.fulfillment_status, 'Item status')}</div></div>
             <strong class="oi-price">${inr(it.price)}</strong>
@@ -1652,7 +1652,7 @@ function applySearch(q) {
    INFO MODALS
    ========================================================== */
 const INFO = {
-  about: ['About Boot nLoot', '<p>Boot nLoot (a temporary name) is a curated marketplace for pre-owned luxury and streetwear. It is part thrift store, part streetwear community and part auction house.</p><p>The idea is simple: rare pieces deserve a second life, and you should always know who you are buying from.</p><p><em>This is a demo marketplace. Products, sellers, ratings and prices are demo data, and every payment is simulated.</em></p>'],
+  about: ['About Chunky Dunky', '<p>Chunky Dunky (a temporary name) is a curated marketplace for pre-owned luxury and streetwear. It is part thrift store, part streetwear community and part auction house.</p><p>The idea is simple: rare pieces deserve a second life, and you should always know who you are buying from.</p><p><em>This is a demo marketplace. Products, sellers, ratings and prices are demo data, and every payment is simulated.</em></p>'],
   terms: ['Terms & Conditions', '<p>This is a demo marketplace with placeholder terms. Orders, offers, bids and payments here are simulated: no real money is taken and nothing is shipped.</p><p>Brand names are used for illustration of the concept only. Imagery is stock photography and does not depict the listed items.</p>'],
   privacy: ['Privacy Policy', '<p>If you browse as a guest, your wishlist and bag stay in your own browser (localStorage). If you create an account, your name, email, bag, wishlist, offers and demo orders are stored in this demo\'s database so they follow you between devices.</p><p>No analytics are loaded and no real payment details are collected: the card form is a simulation.</p>'],
   instagram: ['Instagram', '<p>Our Instagram page isn\'t live yet. This is a demo, and the handle will appear here once the brand is final.</p>'],
