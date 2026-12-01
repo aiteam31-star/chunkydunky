@@ -668,6 +668,44 @@
     }
     function a_has() { return !!(auction && auction.has_pass); }
 
+    function upcomingSideItems() {
+      if (!auction) return [];
+      return sortAuctions(
+        others.filter((x) => x.id !== auction.id && (x.status === 'live' || x.status === 'scheduled')),
+        clockNow()
+      ).slice(0, 4);
+    }
+
+    function upcomingCardHTML(x, idx) {
+      const det = otherDetails.get(x.id) || [];
+      const lead = det[0] || null;
+      const thumb = (lead && lead.image) || x.cover_image || '';
+      const price = Number(x.pass_token_amount) || 0;
+      const headBrand = (lead && lead.brand) || x.title || 'Upcoming';
+      const headTitle = (lead && lead.title) || x.title;
+      const desc = (lead && lead.description) || x.description || '';
+      const win = fmtWindow(x.starts_at, x.ends_at);
+      return `<li class="bauc-lot bauc-ocard bauc-side-lot" data-upcoming="${esc(x.id)}" data-state="${esc(x.status)}">
+        <div class="bauc-lot-img">${thumb ? `<img src="${esc(imgUrl(thumb, 520))}" alt="${esc(headTitle)}" loading="lazy" decoding="async">` : ''}<span class="bauc-lotno">${esc(fmtDay(x.starts_at))}</span></div>
+        <div class="bauc-lot-body">
+          <small class="bauc-brand">${esc(headBrand)}</small>
+          <h4>${esc(headTitle)}</h4>
+          ${desc ? `<p class="bauc-lot-desc">${esc(desc)}</p>` : ''}
+          <div class="bauc-chips">
+            ${statusChip(x.status)}
+            <span class="bauc-chip dim">Pass ${price > 0 ? inr(price) : 'Free'}</span>
+          </div>
+          <dl class="bauc-nums">
+            <div><dt>Starting bid</dt><dd>${lead ? inr(lead.starting_bid) : 'TBA'}</dd></div>
+            <div><dt>Min step</dt><dd>${lead && Number(lead.min_increment) > 0 ? '+' + inr(lead.min_increment) : '–'}</dd></div>
+            <div><dt>Lots</dt><dd>${Number(x.lot_count) || det.length || 1}</dd></div>
+          </dl>
+          <p class="bauc-end">${esc(fmtDay(x.starts_at))}<br>${esc(win || 'Opens 11:00 am · Closes 1:00 pm')}</p>
+          <div class="bauc-lot-act"><button class="btn btn-line btn-sm" type="button" data-bauc-act="feature" data-id="${esc(x.id)}">View auction</button></div>
+        </div>
+      </li>`;
+    }
+
     function renderFeatured() {
       buildShell();
       const box = body.querySelector('[data-bauc-feat]');
@@ -681,6 +719,7 @@
       const ls = sorted();
       lotHtmlCache.clear();
       const cards = ls.map((l) => { const h = lotHTML(l); lotHtmlCache.set(l.id, h); return h; }).join('');
+      const sideCards = upcomingSideItems().map((x, idx) => upcomingCardHTML(x, idx)).join('');
       const target = a.cover_image ? `<div class="bauc-cover"><img src="${esc(imgUrl(a.cover_image, 900))}" alt="" loading="lazy" decoding="async"></div>` : '';
       const winText = fmtWindow(a.starts_at, a.ends_at);
       box.innerHTML = `
@@ -704,7 +743,7 @@
               <div class="bauc-pass" data-pass>${passHTML(st)}</div>
             </div>
           </div>
-          ${ls.length ? `<ul class="bauc-lots" aria-label="Lots in ${esc(a.title)}">${cards}</ul>` : '<p class="bauc-passnote">Lots for this auction will appear here.</p>'}
+          ${ls.length || sideCards ? `<ul class="bauc-lots" aria-label="Lots and upcoming auctions">${cards}${sideCards}</ul>` : '<p class="bauc-passnote">Lots for this auction will appear here.</p>'}
         </article>`;
       tickClock();
       tickLots();
@@ -728,16 +767,23 @@
     }
 
     function renderOthers() {
+      const sideIds = new Set(upcomingSideItems().map((x) => x.id));
+      // Refresh side-by-side upcoming cards if they exist or need updating
+      if (auction && body.querySelector('[data-bauc-feat] .bauc-lots')) {
+        const ul = body.querySelector('[data-bauc-feat] .bauc-lots');
+        ul.querySelectorAll('.bauc-side-lot').forEach((n) => n.remove());
+        const html = upcomingSideItems().map((x, idx) => upcomingCardHTML(x, idx)).join('');
+        if (html) ul.insertAdjacentHTML('beforeend', html);
+      }
       const box = body.querySelector('[data-bauc-others]');
       if (!box) return;
-      const list = sortAuctions(others.filter((x) => !auction || x.id !== auction.id), clockNow());
+      const list = sortAuctions(others.filter((x) => (!auction || x.id !== auction.id) && !sideIds.has(x.id)), clockNow());
       if (!list.length) { box.innerHTML = ''; return; }
-      const upcomingCount = list.filter((x) => x.status !== 'ended').length;
       box.innerHTML = `
         <div class="bauc-others">
           <div class="bauc-others-head">
-            <h3 class="bauc-subh">${upcomingCount ? 'Upcoming schedule' : 'More auctions'}</h3>
-            <span class="bauc-subnote">Consecutive drops · Opens 11:00 am · Closes 1:00 pm</span>
+            <h3 class="bauc-subh">More auctions</h3>
+            <span class="bauc-subnote">Opens 11:00 am · Closes 1:00 pm</span>
           </div>
           <ul class="bauc-olist">${list.map((x, idx) => {
             const det = otherDetails.get(x.id) || [];
@@ -747,7 +793,6 @@
             const headBrand = lead && lead.brand ? lead.brand : '';
             const headTitle = lead && lead.title ? lead.title : x.title;
             const desc = (lead && lead.description) || x.description || '';
-            const multiNote = det.length > 1 ? ` (+${det.length - 1} more lot${det.length - 1 === 1 ? '' : 's'})` : '';
             const win = fmtWindow(x.starts_at, x.ends_at);
             return `
             <li class="bauc-ocard">
@@ -759,14 +804,12 @@
                   <span class="bauc-odate">${esc(fmtDay(x.starts_at))}${win ? ' · ' + esc(win) : ''}</span>
                   ${x.has_pass ? `<span class="bauc-chip ok">${ICON.check} Pass held</span>` : ''}
                 </div>
-                ${headBrand ? `<small class="bauc-obrand">${esc(headBrand)}${x.title && x.title !== headTitle ? ' · ' + esc(x.title) : ''}</small>` : ''}
-                <h4>${esc(headTitle)}${esc(multiNote)}</h4>
+                ${headBrand ? `<small class="bauc-obrand">${esc(headBrand)}</small>` : ''}
+                <h4>${esc(headTitle)}</h4>
                 ${desc ? `<p class="bauc-ometa">${esc(desc)}</p>` : ''}
                 <dl class="bauc-onums">
                   ${lead ? `<div><dt>Starting bid</dt><dd>${inr(lead.starting_bid)}</dd></div>` : ''}
-                  ${lead && Number(lead.min_increment) > 0 ? `<div><dt>Min increment</dt><dd>+${inr(lead.min_increment)}</dd></div>` : ''}
                   <div><dt>Auction pass</dt><dd>${price > 0 ? inr(price) : 'Free'}</dd></div>
-                  <div><dt>Lots</dt><dd>${Number(x.lot_count) || det.length || 1}</dd></div>
                 </dl>
               </div>
               <div class="bauc-oact">

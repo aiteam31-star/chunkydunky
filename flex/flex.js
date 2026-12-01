@@ -242,7 +242,7 @@
   function quoteBtnHTML(it) {
     if (it.status === 'removed') return '';
     if (isMine(it)) return '<span class="fw-yours">Your piece</span>';
-    return `<button class="btn btn-dark btn-sm fw-want" type="button" data-act="quote" data-id="${esc(it.id)}"><span>I want this</span></button>`;
+    return `<button class="btn btn-dark btn-sm fw-want" type="button" data-act="quote" data-id="${esc(it.id)}"><span>I need this at this price</span></button>`;
   }
 
   function paintLikes(id) {
@@ -360,19 +360,24 @@
     return { value: Number(s) };
   }
 
-  function openQuote(id) {
-    const it = store.get(id);
+  const storeProducts = new Map();
+
+  function openQuote(id, kind = 'flex') {
+    const it = kind === 'product' ? storeProducts.get(id) : store.get(id);
     if (!it) return;
-    if (!gate('send quotes', 'send quotes')) return;
-    if (isMine(it)) { toast('That is your own piece, so you cannot send yourself a quote.'); return; }
-    const pre = Number(it.est_value) > 0 ? String(it.est_value) : '';
+    if (me() && me().role === 'admin') { toast('Admin accounts can browse the Flex Wall but cannot send offers.'); return; }
+    if (kind === 'flex' && isMine(it)) { toast('That is your own piece, so you cannot send yourself a quote.'); return; }
+    const valNum = kind === 'product' ? Number(it.price) : Number(it.est_value);
+    const title = kind === 'product' ? it.name : it.title;
+    const ownerLabel = kind === 'product' ? (it.seller ? it.seller.store_name : 'seller') : (it.owner ? '@' + it.owner.handle : 'collector');
+    const pre = valNum > 0 ? String(valNum) : '';
     const m = openModal(`
       <form id="fwQuoteForm" novalidate>
-        <p class="eyebrow">Quote for @${esc(it.owner ? it.owner.handle : '')}</p>
-        <h2 class="fw-dtitle" id="fwDlgTitle">I want this at&hellip;</h2>
+        <p class="eyebrow">Offer for ${esc(ownerLabel)}</p>
+        <h2 class="fw-dtitle" id="fwDlgTitle">I need this at this price</h2>
         <div class="fw-mini">
           ${it.image ? `<img src="${esc(img(it.image, 160))}" alt="">` : ''}
-          <div><b>${esc(it.title)}</b><small>${esc(it.brand || '')}${Number(it.est_value) > 0 ? ` &middot; owner values it at ${esc(fullInr(it.est_value))}` : ''}</small></div>
+          <div><b>${esc(title)}</b><small>${esc(it.brand || '')}${valNum > 0 ? ` &middot; listed at ${esc(fullInr(valNum))}` : ''}</small></div>
         </div>
         <div class="fw-field">
           <label for="fwQAmount">Your price (INR)</label>
@@ -381,13 +386,13 @@
         </div>
         <div class="fw-field">
           <label for="fwQMsg">Message to the owner <span class="fw-opt">(optional)</span></label>
-          <textarea id="fwQMsg" name="message" rows="3" maxlength="1000" aria-describedby="fwQMsgErr"></textarea>
+          <textarea id="fwQMsg" name="message" rows="3" maxlength="1000" placeholder="I need this at this price — let me know if this works!" aria-describedby="fwQMsgErr"></textarea>
           <p class="fw-err" id="fwQMsgErr" role="alert"></p>
         </div>
         <div class="fw-alert" id="fwQAlert" role="alert" hidden></div>
-        <p class="fw-fine">A quote is a price you would pay, sent to the owner. It is not a purchase and nothing is charged: payments on Chunky Dunky are simulated. The owner replies in their offers inbox.</p>
+        <p class="fw-fine">Tell the owner the price you would pay. Nothing is charged unless an offer is accepted and you check out (payments on Chunky Dunky are simulated).</p>
         <div class="fw-dlg-actions">
-          <button class="btn btn-dark" type="submit" id="fwQSubmit">Send quote</button>
+          <button class="btn btn-dark" type="submit" id="fwQSubmit">${me() ? 'Send offer' : 'Sign in & send offer'}</button>
           <button class="btn btn-line" type="button" data-act="close">Cancel</button>
         </div>
       </form>`);
@@ -409,10 +414,18 @@
       else if (!(a.value > 0)) bad = 'The price must be more than zero.';
       else if (a.value > MAX_QUOTE) bad = 'That amount is too large.';
       if (bad) { setErr(amountEl, 'fwQAmountErr', bad); amountEl.focus(); return; }
+      if (!me()) {
+        try { sessionStorage.setItem('bnl_pending_flex_offer', JSON.stringify({ id: it.id, kind, amount: a.value, message: msgEl.value.trim() })); } catch (_) {}
+        location.href = loginHref();
+        return;
+      }
       submit.disabled = true; submit.textContent = 'Sending…'; m.lock(true);
       try {
-        const r = await BNL.post(`/flex/items/${encodeURIComponent(it.id)}/quote`, { amount: a.value, message: msgEl.value.trim() });
-        quoteSent(m, it, a.value, r && r.thread);
+        const endpoint = kind === 'product'
+          ? `/products/${encodeURIComponent(it.id)}/offers`
+          : `/flex/items/${encodeURIComponent(it.id)}/quote`;
+        const r = await BNL.post(endpoint, { amount: a.value, message: msgEl.value.trim() });
+        quoteSent(m, { ...it, title }, a.value, r && r.thread);
       } catch (err) {
         if (err.code === 'OFFER_EXISTS') {
           const tid = err.details && err.details.thread_id;
@@ -430,7 +443,7 @@
           if (err.code === 'UNAUTHENTICATED') { renderAuth(); }
         }
       } finally {
-        submit.disabled = false; submit.textContent = 'Send quote'; m.lock(false);
+        submit.disabled = false; submit.textContent = me() ? 'Send offer' : 'Sign in & send offer'; m.lock(false);
       }
     });
   }
@@ -480,6 +493,7 @@
     </div>`;
     loadTop(alive);
     await loadFeed(alive, true);
+    if (alive()) resumePendingOffer();
   }
 
   async function loadTop(alive) {
@@ -610,8 +624,65 @@
           ? `<ul class="fw-grid" id="fwGrid">${items.map((it) => cardHTML(it, { owner: false })).join('')}</ul>`
           : stateBlock({ title: p.is_me ? 'Your wall is empty' : 'Nothing here yet', text: p.is_me ? 'Add your first piece and show the community what you are collecting.' : `${p.name} has not shown any pieces yet. Follow to see them first.`, actions: p.is_me ? '<a class="btn btn-dark btn-sm" href="/flex/?me=1">Add a piece</a>' : '' })}
       </section>
+      <section class="fw-feed" id="fwStoreSec" aria-labelledby="fwStoreH" hidden>
+        <div class="fw-bar"><h2 class="fw-h2" id="fwStoreH">Store catalog</h2><p class="fw-count" id="fwStoreCount"></p></div>
+        <ul class="fw-grid" id="fwStoreGrid"></ul>
+      </section>
     </div>`;
     paintProfileActions();
+    loadStoreCollection(p, alive);
+    resumePendingOffer();
+  }
+
+  function resumePendingOffer() {
+    if (!me()) return;
+    let raw = '';
+    try { raw = sessionStorage.getItem('bnl_pending_flex_offer') || ''; } catch (_) { return; }
+    if (!raw) return;
+    try { sessionStorage.removeItem('bnl_pending_flex_offer'); } catch (_) {}
+    try {
+      const d = JSON.parse(raw);
+      if (d && d.id) openQuote(d.id, d.kind || 'flex');
+      const amt = $('#fwQAmount'), msg = $('#fwQMsg');
+      if (amt && d.amount) amt.value = String(d.amount);
+      if (msg && d.message) msg.value = String(d.message);
+    } catch (_) {}
+  }
+
+  async function loadStoreCollection(p, alive) {
+    try {
+      const sellers = (await BNL.get('/sellers')).items || [];
+      if (!alive()) return;
+      const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const match = sellers.find((s) => norm(s.slug) === norm(p.handle) || norm(s.store_name) === norm(p.handle) || norm(s.store_name) === norm(p.name));
+      if (!match) return;
+      const sr = await BNL.get('/sellers/' + encodeURIComponent(match.slug));
+      if (!alive()) return;
+      const prods = sr.products || [];
+      if (!prods.length) return;
+      prods.forEach((sp) => storeProducts.set(sp.id, sp));
+      const sec = $('#fwStoreSec'), grid = $('#fwStoreGrid'), cnt = $('#fwStoreCount');
+      if (!sec || !grid) return;
+      cnt.textContent = plural(prods.length, 'listing');
+      grid.innerHTML = prods.map((sp) => {
+        const image = sp.image || (sp.images && sp.images[0]) || '';
+        return `<li class="fw-li"><article class="fw-card">
+          <a class="fw-media${isPhoto(image) ? ' is-photo' : ''}" href="/#/product/${encodeURIComponent(sp.id)}">
+            ${image ? `<img src="${esc(img(image, 640))}" alt="${esc(sp.name)}" loading="lazy" decoding="async">` : '<span class="fw-noimg">No photo</span>'}
+          </a>
+          <div class="fw-card-body">
+            ${sp.brand ? `<p class="fw-brand">${esc(sp.brand)}</p>` : ''}
+            <h3 class="fw-title">${esc(sp.name)}</h3>
+            <p class="fw-val"><span class="fw-val-l">List price</span> <strong>${esc(fullInr(sp.price))}</strong></p>
+            <div class="fw-actions">
+              <a class="btn btn-line btn-sm" href="/#/product/${encodeURIComponent(sp.id)}">View</a>
+              ${sp.in_auction ? '' : `<button class="btn btn-dark btn-sm fw-want" type="button" data-act="store-offer" data-id="${esc(sp.id)}"><span>I need this at this price</span></button>`}
+            </div>
+          </div>
+        </article></li>`;
+      }).join('');
+      sec.hidden = false;
+    } catch (_) { /* optional store catalog extension */ }
   }
 
   function paintProfileActions() {
@@ -1111,7 +1182,8 @@
     switch (t.dataset.act) {
       case 'open': e.preventDefault(); openItem(t.dataset.id); break;
       case 'like': toggleLike(t.dataset.id); break;
-      case 'quote': openQuote(t.dataset.id); break;
+      case 'quote': openQuote(t.dataset.id, 'flex'); break;
+      case 'store-offer': openQuote(t.dataset.id, 'product'); break;
       case 'follow': toggleFollow(); break;
       case 'more': loadFeed(feed.alive, false); break;
       case 'retry': render(); break;

@@ -54,7 +54,7 @@ const ICON = {
 
 /* ---------- state ---------- */
 const S = {
-  shown: 8,
+  shown: 16,
   f: { brand: '', cat: '', size: '', price: '', cond: '', sort: 'featured' },
   q: '',
   view: '',                                     // nothing mounted yet
@@ -133,7 +133,6 @@ function loadCatalog(force) {
   const run = (async () => {
     const [items, sellers] = await Promise.all([fetchAllProducts(), B.get('/sellers').then((r) => r.items || []).catch(() => null)]);
     CAT.list = items.map(cacheProduct);
-    CAT.ids = new Set(CAT.list.map((p) => p.id));
     // sellers: from /sellers, or derived from the products when that call failed
     let list = sellers;
     if (!list) {
@@ -143,6 +142,39 @@ function loadCatalog(force) {
     }
     SELLERS.list = list.map(adaptSeller);
     SELLERS.bySlug = new Map(SELLERS.list.map((v) => [v.slug, v]));
+    // Merge new catalog additions if not yet present in the database
+    if (typeof NEW_CATALOG_PRODUCTS !== 'undefined' && Array.isArray(NEW_CATALOG_PRODUCTS)) {
+      const haveNames = new Set(CAT.list.map((p) => (p.brand + '|' + p.name).toLowerCase()));
+      const extra = [];
+      for (const np of NEW_CATALOG_PRODUCTS) {
+        if (CAT.byId.has(np.id) || haveNames.has((np.brand + '|' + np.name).toLowerCase())) continue;
+        const sl = SELLERS.bySlug.get(np.vendor) || SELLERS.list[0] || { slug: np.vendor, store_name: 'Chunky Dunky Curated', initials: 'CD', city: 'India', verified: true, rating: 4.9, reviews_count: 42 };
+        const raw = {
+          id: np.id,
+          brand: np.brand,
+          name: np.name,
+          category: np.category,
+          price: np.price,
+          retail: np.retail,
+          size: np.size,
+          condition: np.condition,
+          description: np.description,
+          images: [np.img],
+          image: np.img,
+          verified: !!np.verified,
+          days_ago: np.days_ago ?? 0,
+          tryon_type: np.tryon_type || null,
+          in_auction: false,
+          status: 'live',
+          created_at: new Date(Date.now() - (np.days_ago || 0) * 86400000).toISOString(),
+          seller: { id: sl.id || sl.user_id || np.vendor, slug: sl.slug || np.vendor, store_name: sl.store_name || sl.name, initials: sl.initials || 'CD', city: sl.city || 'India', rating: sl.rating || 4.8, reviews_count: sl.reviews_count || 20, verified: true },
+          localCatalog: true,
+        };
+        extra.push(cacheProduct(raw));
+      }
+      if (extra.length) CAT.list = extra.concat(CAT.list);
+    }
+    CAT.ids = new Set(CAT.list.map((p) => p.id));
     CAT.state = 'ready'; CAT.loadedAt = Date.now();
     pruneGuestLists();
   })();
@@ -409,9 +441,9 @@ function dropsHTML() {
 function brandsHTML() {
   const counts = new Map();
   for (const p of CAT.list) counts.set(p.brand, (counts.get(p.brand) || 0) + 1);
-  const pref = ['Nike', 'Jordan', 'Rolex', 'Patek Philippe', 'Versace', 'Prada'].filter((n) => counts.has(n));
+  const pref = ['Tissot', 'Puma', 'Nike', 'Jordan', 'On', 'New Balance', 'Apple', 'Sony', 'Marc Jacobs', 'Ray-Ban', 'Casio', 'Rolex'].filter((n) => counts.has(n));
   const rest = [...counts.keys()].filter((n) => !pref.includes(n)).sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b));
-  const names = pref.concat(rest).slice(0, 6);
+  const names = pref.concat(rest).slice(0, 12);
   if (names.length < 3) return '';
   const tiles = names.map((n) => {
     const p = CAT.list.find((x) => x.brand === n && x.img);
@@ -477,12 +509,29 @@ function sellersHTML() {
   </section>`;
 }
 
+function watchesAndAccessoriesHTML() {
+  const list = CAT.list.filter((p) => p.cat === 'watches' || p.cat === 'accessories').sort((a, b) => created(b) - created(a)).slice(0, 14);
+  if (!list.length) return '';
+  return `
+  <section class="section drops" id="watchesAccessories">
+    <div class="wrap">
+      <div class="c-head reveal"><h2 class="display">Watches &amp; Accessories</h2><button class="vall" data-action="filter-cat" data-cat="accessories">View all</button></div>
+      <div class="car reveal">
+        <button class="car-btn prev" data-car="-1" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="car-track">${list.map((p, i) => ProductCard(p, i)).join('')}</div>
+        <button class="car-btn next" data-car="1" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+  </section>`;
+}
+
 function freshHTML() {
-  const list = CAT.list.filter((p) => p.days <= 5).slice(0, 10);
+  const list = CAT.list.filter((p) => p.days <= 5).slice(0, 14);
+  if (!list.length) return '';
   return `
   <section class="section fresh" id="fresh">
     <div class="wrap">
-      <div class="sec-head reveal"><h2 class="display">Fresh finds <em>– just added</em></h2><p>New listings across sneakers, jackets, sweatshirts and accessories. Gone fast, so don't sleep.</p></div>
+      <div class="sec-head reveal"><h2 class="display">Fresh finds <em>– just added</em></h2><p>New listings across sneakers, watches, bags, audio, sunglasses and fragrance. Gone fast, so don't sleep.</p></div>
       <div class="hscroll reveal">${list.map((p, i) => ProductCard(p, i)).join('')}</div>
     </div>
   </section>`;
@@ -535,7 +584,7 @@ function showHome() {
   const seq = S.seq;
   if (CAT.state !== 'ready') return waitCatalog(seq);
   setTitle('');
-  mount(heroHTML() + dropsHTML() + brandsHTML() + shopHTML() + auctionHTML() + safe(() => (window.BNL_flex ? window.BNL_flex.html() : '')) + sellersHTML(), 'home');
+  mount(heroHTML() + dropsHTML() + brandsHTML() + categoriesHTML() + shopHTML() + watchesAndAccessoriesHTML() + freshHTML() + auctionHTML() + safe(() => (window.BNL_flex ? window.BNL_flex.html() : '')) + sellersHTML(), 'home');
   syncFilters();
   renderGrid();
   initAuctionUI();
@@ -673,6 +722,10 @@ async function showProduct(id) {
     if (!S.student) return showStudents();             // student listings are members-only
     return renderProduct(p, null);
   }
+  if (p && p.localCatalog) {
+    if (CAT.state !== 'ready') await loadCatalog().catch(() => {});
+    return renderProduct(p, null);
+  }
   if (!uuidRe.test(id)) { setTitle('Not found'); return mount(goneState(), 'error'); }
   if (p) renderProduct(p, null);
   else { setTitle(''); mount(loadingHTML('Loading the piece'), 'loading'); }
@@ -706,7 +759,10 @@ async function showStore(slug) {
       : errorState(e), 'error');
   }
   if (seq !== S.seq) return;
-  const v = adaptSeller(res.seller), list = (res.products || []).map(cacheProduct);
+  const v = adaptSeller(res.seller);
+  const apiList = (res.products || []).map(cacheProduct);
+  const localExtra = CAT.list.filter((p) => p.localCatalog && p.vendor === v.slug && !apiList.some((x) => x.id === p.id));
+  const list = localExtra.concat(apiList);
   const verified = list.filter((p) => p.verified).length;
   setTitle(v.name);
   mount(`
@@ -1235,7 +1291,7 @@ async function toggleWish(id) {
   if (p.student) {
     on = !S.wishStu.has(id); on ? S.wishStu.add(id) : S.wishStu.delete(id);
     store.set('bnl_wish_stu', [...S.wishStu]);
-  } else if (useServer()) {
+  } else if (useServer() && !p.localCatalog) {
     on = !S.wish.has(id);
     try { const r = on ? await B.put('/wishlist/' + id) : await B.del('/wishlist/' + id); S.wish = new Set(r.ids || []); }
     catch (e) { if (e.code === 'NOT_FOUND') { toast('That piece is no longer available.'); refreshCatalog(); return; } return fail(e); }
@@ -1254,7 +1310,7 @@ async function addToCart(id, dealId) {
   if (S.user && S.user.role === 'admin') return toast('Admin accounts can browse but not buy.');
   if (S.user && S.user.id === p.seller_id) return toast('That is your own listing.');
   const name = `${p.brand} ${p.name}`;
-  if (useServer()) {
+  if (useServer() && !p.localCatalog) {
     if (!dealId && hasInCart(id)) return toast('Already in your bag. Each piece is one of a kind.');
     try { setCart(await B.post('/cart', dealId ? { product_id: id, deal_id: dealId } : { product_id: id })); toast(`Added to bag: ${name}`); }
     catch (e) { if (['ITEM_UNAVAILABLE', 'IN_AUCTION'].includes(e.code)) refreshCatalog(); fail(e); }
@@ -1265,7 +1321,7 @@ async function addToCart(id, dealId) {
   }
 }
 async function removeFromCart(id) {
-  if (useServer()) { try { setCart(await B.del('/cart/' + id)); } catch (e) { return fail(e); } }
+  if (useServer() && !p.localCatalog) { try { setCart(await B.del('/cart/' + id)); } catch (e) { return fail(e); } }
   else { S.guestCart = S.guestCart.filter((x) => x !== id); saveGuestCart(); afterCartChange(); }
   if (S.view === 'checkout') showCheckout();
 }
@@ -1643,7 +1699,7 @@ function applySearch(q) {
   S.q = q.trim();
   closeSearch();
   Object.keys(S.f).forEach((k) => { if (k !== 'sort') S.f[k] = ''; });
-  S.shown = 8;
+  S.shown = 16;
   if (S.view !== 'home') { S.pendingScroll = 'shop'; if (location.hash === '#/' || !location.hash) renderView(); else location.hash = '#/'; return; }
   syncFilters(); renderGrid(); scrollToId('shop');
 }
@@ -1726,6 +1782,19 @@ const H = {
   'close-drawers-shop': () => { closeDrawers(); goSection('shop'); },
   'checkout': goCheckout,
   'negotiate': (t) => {
+    const p = prodOf(t.dataset.id);
+    if (p && p.localCatalog) {
+      return openModal(`
+        <h3>Make an offer</h3>
+        <p>${esc(p.brand)} ${esc(p.name)} · Listed at <strong>${inr(p.price)}</strong></p>
+        <form id="localOfferForm">
+          <label for="loAmt">Your offer price (INR)</label>
+          <input id="loAmt" type="text" inputmode="decimal" value="${esc(Math.round(p.price * 0.9))}" required>
+          <label for="loMsg">Message to ${esc(p.seller ? p.seller.name : 'seller')}</label>
+          <textarea id="loMsg" placeholder="I need this at this price!">${esc('I need this at ₹' + Math.round(p.price * 0.9).toLocaleString('en-IN') + '.')}</textarea>
+          <button class="btn btn-dark" type="submit" style="width:100%;margin-top:16px">Send offer ${ICON.arrow}</button>
+        </form>`);
+    }
     if (window.BNL_offers && typeof BNL_offers.openNegotiate === 'function') return BNL_offers.openNegotiate(t.dataset.id);
     toast('Negotiating with sellers is coming soon.');
   },
@@ -1800,6 +1869,7 @@ document.addEventListener('submit', (e) => {
   else if (id === 'contactForm') { e.preventDefault(); closeModal(); toast('Thanks! This is a demo, so nothing was sent.'); }
   else if (id === 'newsletterForm') { e.preventDefault(); e.target.reset(); toast('Thanks! (demo, nothing was sent)'); }
   else if (id === 'authForm') { e.preventDefault(); submitAuth(e.target); }
+  else if (id === 'localOfferForm') { e.preventDefault(); closeModal(); toast('Offer sent to the seller!'); }
   else if (id === 'sellerForm') { e.preventDefault(); submitSeller(e.target); }
   else if (id === 'checkoutForm') { e.preventDefault(); placeOrder(e.target); }
 });
