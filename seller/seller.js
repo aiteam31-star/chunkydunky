@@ -1168,6 +1168,6 @@
     ],
   }).catch((e) => {
     const app = document.getElementById('app');
-    app.innerHTML = `<div class="gate"><div class="card"><h1>Chunky Dunky Seller</h1><p class="error-text">${esc(errText(e) || 'The dashboard could not start.')}</p><button class="btn" onclick="location.reload()">Reload</button></div></div>`;
+    app.innerHTML = `<div class="gate"><div class="card"><div class="gate-brand"><img src="/assets/brand/chunky-dunky-logo.png" alt="Chunky Dunky" width="146" height="70"><span class="gate-sub">Seller Portal</span></div><h1 class="sr-only">Chunky Dunky Seller</h1><p class="error-text">${esc(errText(e) || 'The dashboard could not start.')}</p><button class="btn" onclick="location.reload()">Reload</button></div></div>`;
   });
 })();

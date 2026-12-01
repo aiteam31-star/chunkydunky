@@ -9,7 +9,7 @@
 
   const app = document.getElementById('app');
   if (!window.BNL || !window.Dash) {
-    app.innerHTML = '<div class="gate"><div class="card"><h1>Chunky Dunky Admin</h1><p class="error-text">The dashboard scripts did not load. Check your connection and reload.</p></div></div>';
+    app.innerHTML = '<div class="gate"><div class="card"><div class="gate-brand"><img src="/assets/brand/chunky-dunky-logo.png" alt="Chunky Dunky" width="146" height="70"><span class="gate-sub">Admin Portal</span></div><h1 class="sr-only">Chunky Dunky Admin</h1><p class="error-text">The dashboard scripts did not load. Check your connection and reload.</p></div></div>';
     return;
   }
 
@@ -251,9 +251,15 @@
 
   async function renderOverview(main) {
     const alive = begin(main);
-    const s = await BNL.get('/admin/stats');
+    const [s, dbAuc] = await Promise.all([BNL.get('/admin/stats'), BNL.get('/admin/auctions').catch(() => ({ items: [] }))]);
     if (!alive()) return;
-    const u = s.users, sl = s.sellers, pr = s.products, of = s.offers, au = s.auctions, fx = s.flex;
+    const u = s.users, sl = s.sellers, pr = s.products, of = s.offers, fx = s.flex;
+    const localAucs = window.BNL_SCHEDULE ? window.BNL_SCHEDULE.getAdminList(BNL.clock.now(), (dbAuc && dbAuc.items) || []) : [];
+    const au = {
+      scheduled: (s.auctions.scheduled || 0) + localAucs.filter((a) => statusOf(a) === 'scheduled').length,
+      live: (s.auctions.live || 0) + localAucs.filter((a) => statusOf(a) === 'live').length,
+      ended: (s.auctions.ended || 0) + localAucs.filter((a) => statusOf(a) === 'ended').length,
+    };
     const totalOrders = s.orders_by_day.reduce((n, d) => n + d.count, 0);
     const totalGmv = s.orders_by_day.reduce((n, d) => n + d.total, 0);
     let metric = 'orders';
@@ -599,18 +605,83 @@
     });
   }
 
+  async function syncScheduleAuctionToDb(localId) {
+    if (!window.BNL_SCHEDULE) return null;
+    const det = window.BNL_SCHEDULE.getAdminDetail(localId, BNL.clock.now());
+    if (!det) return null;
+    const a = det.auction;
+    const body = {
+      title: a.title,
+      description: a.description || '',
+      cover_image: a.cover_image || '',
+      starts_at: a.starts_at,
+      ends_at: a.ends_at,
+      pass_token_amount: Number(a.pass_token_amount || 0),
+      snipe_window_seconds: Number(a.snipe_window_seconds ?? 120),
+      snipe_extension_seconds: Number(a.snipe_extension_seconds ?? 120),
+    };
+    const createdRes = await BNL.post('/admin/auctions', body);
+    const created = createdRes.auction;
+    for (const l of det.lots) {
+      await BNL.post(`/admin/auctions/${enc(created.id)}/lots`, {
+        title: l.title,
+        brand: l.brand || '',
+        description: l.description || '',
+        images: Array.isArray(l.images) ? l.images.slice(0, 4) : (l.image ? [l.image] : []),
+        starting_bid: Number(l.starting_bid),
+        base_bid: Number(l.base_bid != null ? l.base_bid : l.starting_bid),
+        min_increment: Number(l.min_increment || 100),
+      });
+    }
+    if (a.raw_status !== 'draft' && det.lots.length > 0) {
+      await BNL.post(`/admin/auctions/${enc(created.id)}/publish`);
+      if (a.raw_status === 'live') await BNL.post(`/admin/auctions/${enc(created.id)}/start`).catch(() => {});
+    }
+    window.BNL_SCHEDULE.deleteAuction(localId);
+    return created;
+  }
+
   async function renderAuctions(main, ctx) {
     if (ctx.param) return renderAuctionDetail(main, ctx);
     const alive = begin(main);
     const st = UI.auctions;
-    main.innerHTML = `<div class="page">${Dash.pageHead('Auctions', 'Create auctions, manage lots and run them live. Customers need a pass (a simulated token payment) to bid.', '<button type="button" class="btn btn-primary" id="aNewBtn">New auction</button>')}
+    main.innerHTML = `<div class="page">${Dash.pageHead('Auctions', 'Synced with customer Auction Rooms (coming Sunday & upcoming 11 am – 1 pm drops). Manage lots, passes, live bids, and settlement.', '<span id="aSyncWrap"></span><button type="button" class="btn btn-primary" id="aNewBtn">New auction</button>')}
       <div id="tabs"></div><div id="list"></div></div>`;
-    const tabs = $('#tabs', main), list = $('#list', main);
-    let items = [];
+    const tabs = $('#tabs', main), list = $('#list', main), syncWrap = $('#aSyncWrap', main);
+    let items = [], localItems = [];
+    const sortList = (arr) => {
+      const rank = (x) => (statusOf(x) === 'live' ? 0 : statusOf(x) === 'scheduled' ? 1 : statusOf(x) === 'draft' ? 2 : 3);
+      return [...arr].sort((x, y) => {
+        const d = rank(x) - rank(y);
+        if (d !== 0) return d;
+        return statusOf(x) === 'ended'
+          ? Date.parse(y.starts_at) - Date.parse(x.starts_at)
+          : Date.parse(x.starts_at) - Date.parse(y.starts_at);
+      });
+    };
     const counts = () => Object.fromEntries(AUCTION_TABS.map((t) => [t, t === 'all' ? items.length : items.filter((a) => statusOf(a) === t).length]));
     const drawTabs = () => {
       const c = counts();
       tabs.innerHTML = tabsHtml(AUCTION_TABS.map((t) => ({ id: t, label: t[0].toUpperCase() + t.slice(1), count: c[t] })), st.tab, 'Auction status');
+    };
+    const drawSync = () => {
+      syncWrap.innerHTML = localItems.length
+        ? `<button type="button" class="btn" id="aSyncDbBtn">Sync schedule to DB (${localItems.length})</button>`
+        : '';
+      const sb = $('#aSyncDbBtn', syncWrap);
+      if (sb) sb.onclick = async () => {
+        const ok = await Dash.confirm(`Push ${localItems.length} customer-portal auction schedule drop${localItems.length === 1 ? '' : 's'} into the live database so all browsers see them?`, { okText: 'Sync to DB' });
+        if (!ok) return;
+        let synced = 0;
+        await act(sb, async () => {
+          for (const a of localItems) {
+            await syncScheduleAuctionToDb(a.id);
+            synced++;
+          }
+        }, null);
+        if (synced) Dash.toast(`Synced ${plural(synced, 'auction')} to the live database.`, 'ok');
+        await loadAll();
+      };
     };
     const drawList = () => {
       const rows = st.tab === 'all' ? items : items.filter((a) => statusOf(a) === st.tab);
@@ -619,7 +690,7 @@
         rows,
         rowAttrs: (a) => `class="click" data-id="${esc(a.id)}"`,
         columns: [
-          { label: 'Auction', render: (a) => `<div class="cell-main">${Dash.thumb(a.cover_image)}<div class="who"><a class="t" href="#/auctions/${esc(enc(a.id))}">${esc(a.title)}</a><small>${esc(plural(a.lot_count, 'lot'))}</small></div></div>` },
+          { label: 'Auction', render: (a) => `<div class="cell-main">${Dash.thumb(a.cover_image)}<div class="who"><a class="t" href="#/auctions/${esc(enc(a.id))}">${esc(a.title)}</a><small>${esc(plural(a.lot_count, 'lot'))}${a.is_preview ? ' · customer schedule' : ''}</small></div></div>` },
           { label: 'Status', render: (a) => Dash.badge(statusOf(a)) },
           { label: 'Starts', render: (a) => esc(fullDate(a.starts_at)) },
           { label: 'Ends', render: (a) => esc(fullDate(a.ends_at)) },
@@ -629,8 +700,13 @@
         ],
       }));
     };
+    const loadAll = () => paint(list, async () => {
+      const dbItems = (await BNL.get('/admin/auctions')).items || [];
+      localItems = window.BNL_SCHEDULE ? window.BNL_SCHEDULE.getAdminList(BNL.clock.now(), dbItems) : [];
+      return sortList([...dbItems, ...localItems]);
+    }, (r) => { items = r; drawSync(); drawTabs(); drawList(); });
     $('#aNewBtn', main).onclick = () => newAuctionModal(ctx);
-    await paint(list, async () => (await BNL.get('/admin/auctions')).items, (r) => { items = r; drawTabs(); drawList(); });
+    await loadAll();
     if (!alive()) return;
     on(tabs, 'click', '[data-tab]', (b) => { st.tab = b.dataset.tab; drawTabs(); drawList(); });
     on(list, 'click', 'tr.click', (tr, e) => { if (!e.target.closest('a,button')) ctx.navigate('auctions', tr.dataset.id); });
@@ -648,8 +724,16 @@
   async function renderAuctionDetail(main, ctx) {
     const alive = begin(main);
     const id = ctx.param;
+    const isLocal = !!(window.BNL_SCHEDULE && window.BNL_SCHEDULE.isLocalId(id));
     let data;
-    try { data = await BNL.get('/admin/auctions/' + enc(id)); }
+    try {
+      if (isLocal) {
+        data = window.BNL_SCHEDULE.getAdminDetail(id, BNL.clock.now());
+        if (!data) throw { code: 'NOT_FOUND', message: 'Auction not found' };
+      } else {
+        data = await BNL.get('/admin/auctions/' + enc(id));
+      }
+    }
     catch (e) {
       if (!alive()) return;
       if (e.code === 'NOT_FOUND' || e.code === 'BAD_REQUEST') {
@@ -688,22 +772,30 @@
         btns += `<button type="button" class="btn btn-danger" data-life="delete" ${a.pass_count > 0 ? 'disabled aria-disabled="true"' : ''}>Delete</button>`;
         if (a.pass_count > 0) hints.push('Passes have been sold, so Unpublish and Delete are locked.');
       } else if (raw === 'live') btns += b('stop', 'btn-danger');
+      if (isLocal) btns += `<button type="button" class="btn" data-life="sync-db">Sync to DB</button>`;
       el.head.innerHTML = `<div class="page-head"><div><h1>${esc(a.title)}</h1>
         <p class="meta-line">${Dash.badge(st)} <span>${esc(plural(a.lot_count, 'lot'))}</span> <span>Pass ${esc(inr(a.pass_token_amount))}</span> <span>${esc(fullDate(a.starts_at))} to ${esc(fullDate(a.ends_at))}</span></p></div>
         <div class="row lifecycle">${btns}</div></div>${hints.length ? `<p class="hint-line" id="lifeHint">${esc(hints.join(' '))}</p>` : ''}`;
     }
     on(el.head, 'click', '[data-life]', async (btn) => {
       const key = btn.dataset.life;
+      if (key === 'sync-db' && isLocal) {
+        const ok = await Dash.confirm(`Save “${A().title}” and its lots to the live Supabase database?`, { okText: 'Sync to DB' });
+        if (!ok) return;
+        const created = await act(btn, () => syncScheduleAuctionToDb(id), 'Synced to live database');
+        if (created) ctx.navigate('auctions', created.id);
+        return;
+      }
       if (key === 'delete') {
         const ok = await Dash.confirm(`Delete “${A().title}” and all of its lots? This cannot be undone.`, { okText: 'Delete auction', danger: true });
         if (!ok) return;
-        const r = await act(btn, () => BNL.del('/admin/auctions/' + enc(id)), 'Auction deleted');
+        const r = await act(btn, () => (isLocal ? window.BNL_SCHEDULE.deleteAuction(id) : BNL.del('/admin/auctions/' + enc(id))), 'Auction deleted');
         if (r) ctx.navigate('auctions');
         return;
       }
       const L = LIFE[key];
       if (!(await Dash.confirm(L.msg, { okText: L.okText, danger: L.danger }))) return;
-      const r = await act(btn, () => BNL.post(`/admin/auctions/${enc(id)}/${key}`), null);
+      const r = await act(btn, () => (isLocal ? window.BNL_SCHEDULE.lifecycleAction(id, key, BNL.clock.now()) : BNL.post(`/admin/auctions/${enc(id)}/${key}`)), null);
       if (!r) { reload(); return; }
       Dash.toast(key === 'stop' && r.result ? `Auction stopped: ${plural(r.result.sold, 'lot')} sold, ${r.result.unsold} unsold.` : L.ok, 'ok');
       await reload();
@@ -734,7 +826,7 @@
         const r = readAuctionForm(form, A());
         if (r.error) { err.textContent = r.error; return; }
         if (!Object.keys(r.body).length) { err.textContent = ''; Dash.toast('No changes to save.'); return; }
-        const res = await act(btn, () => BNL.patch('/admin/auctions/' + enc(id), r.body), 'Auction details saved', err);
+        const res = await act(btn, () => (isLocal ? window.BNL_SCHEDULE.updateAuction(id, r.body) : BNL.patch('/admin/auctions/' + enc(id), r.body)), 'Auction details saved', err);
         if (res) await reload();
       });
     }
@@ -771,7 +863,7 @@
       const l = data.lots.find((x) => x.id === b.dataset.lotDel);
       if (!l) return;
       if (!(await Dash.confirm(`Delete the lot “${l.title}”?`, { okText: 'Delete lot', danger: true }))) return;
-      const r = await act(b, () => BNL.del('/admin/lots/' + enc(l.id)), 'Lot deleted');
+      const r = await act(b, () => (isLocal ? window.BNL_SCHEDULE.deleteLot(id, l.id) : BNL.del('/admin/lots/' + enc(l.id))), 'Lot deleted');
       if (r) await reload(); else reload();
     });
 
@@ -863,7 +955,9 @@
         if (d.base_bid < d.starting_bid) { err.textContent = 'The reserve cannot be lower than the starting bid.'; return; }
         const body = { title: d.title, brand: d.brand || '', description: d.description || '', images: imgs.slice(0, 4), starting_bid: d.starting_bid, base_bid: d.base_bid, min_increment: d.min_increment };
         if (!editing && productId) body.product_id = productId;
-        const res = await act(btn, () => (editing ? BNL.patch('/admin/lots/' + enc(lot.id), body) : BNL.post(`/admin/auctions/${enc(id)}/lots`, body)), editing ? 'Lot saved' : 'Lot added', err);
+        const res = await act(btn, () => (isLocal
+          ? window.BNL_SCHEDULE.upsertLot(id, editing ? lot.id : null, body)
+          : (editing ? BNL.patch('/admin/lots/' + enc(lot.id), body) : BNL.post(`/admin/auctions/${enc(id)}/lots`, body))), editing ? 'Lot saved' : 'Lot added', err);
         if (res) { m.close(); await reload(); }
       });
     }
@@ -943,6 +1037,7 @@
 
     /* ----- results after the auction ended ----- */
     async function loadDeals() {
+      if (isLocal) { deals = new Map(); return; }
       try {
         const r = await BNL.get('/admin/offers', { kind: 'auction', page_size: 100 });
         deals = new Map(r.items.filter((t) => t.subject && t.subject.type === 'lot').map((t) => [t.subject.id, t]));
@@ -964,6 +1059,7 @@
             { label: 'Final price', num: true, render: (l) => esc(l.final_price === null ? DASH : inr(l.final_price)) },
             { label: 'Deal thread', render: (l) => {
               if (l.status !== 'sold') return '<span class="muted">' + DASH + '</span>';
+              if (isLocal) return chip('ok', 'Demo settlement');
               const t = deals.get(l.id);
               return t ? `<a class="btn btn-sm" href="#/offers/${esc(enc(t.id))}">Open deal thread</a> ${Dash.badge(t.effective_status)}` : '<span class="muted">Thread not found</span>';
             } },
@@ -975,7 +1071,7 @@
     function paintAll() { paintHead(); paintSettings(); paintLots(); paintMonitor(); paintResults(); syncPoll(); }
     async function fetchData() {
       const my = ++fetchSeq;
-      const d = await BNL.get('/admin/auctions/' + enc(id));
+      const d = isLocal ? window.BNL_SCHEDULE.getAdminDetail(id, BNL.clock.now()) : await BNL.get('/admin/auctions/' + enc(id));
       if (my !== fetchSeq || !alive()) return null;
       return d;
     }
@@ -1420,6 +1516,6 @@
     ],
   }).catch((e) => {
     console.error(e);
-    app.innerHTML = `<div class="gate"><div class="card"><h1>Chunky Dunky Admin</h1><p class="error-text" role="alert">${esc(friendly(e) || 'The dashboard could not start.')}</p><button type="button" class="btn" onclick="location.reload()">Reload</button></div></div>`;
+    app.innerHTML = `<div class="gate"><div class="card"><div class="gate-brand"><img src="/assets/brand/chunky-dunky-logo.png" alt="Chunky Dunky" width="146" height="70"><span class="gate-sub">Admin Portal</span></div><h1 class="sr-only">Chunky Dunky Admin</h1><p class="error-text" role="alert">${esc(friendly(e) || 'The dashboard could not start.')}</p><button type="button" class="btn" onclick="location.reload()">Reload</button></div></div>`;
   });
 })();

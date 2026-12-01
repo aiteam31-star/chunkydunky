@@ -329,6 +329,13 @@
 
     root.addEventListener('click', onClick);
     document.addEventListener('visibilitychange', onVis);
+    const onStorage = (e) => {
+      if (!alive) return;
+      if (e && e.key && !/^bnl_(admin_schedule|preview_)/.test(e.key)) return;
+      if (auction && auction.is_preview) loadOthers().then(() => loadFeatured(auction.id, true));
+      else loadOthers();
+    };
+    window.addEventListener('storage', onStorage);
     root.addEventListener('error', (e) => { if (e.target && e.target.tagName === 'IMG') e.target.classList.add('is-broken'); }, true);
     const unsubAuth = C.auth && C.auth.onChange ? C.auth.onChange(() => { if (alive && auction) { loadFeatured(auction.id, true); loadOthers(); } }) : null;
 
@@ -365,18 +372,28 @@
       const nowMs = clockNow();
       const realUpcoming = realList.filter((x) => x.status === 'live' || x.status === 'scheduled');
       let merged = [...realList];
-      if (!hasTest && realUpcoming.length < 5) {
+      if (!hasTest) {
+        const S = window.BNL_SCHEDULE;
+        const previews = S ? S.getCustomerList(nowMs, realList) : buildSchedulePreview(nowMs);
         const seenDays = new Set(realUpcoming.map((x) => localDayKey(x.starts_at)));
-        const previews = buildSchedulePreview(nowMs);
-        let needed = 5 - realUpcoming.length;
+        let needed = Math.max(0, 5 - realUpcoming.length);
         for (const p of previews) {
-          if (needed <= 0) break;
-          if (seenDays.has(localDayKey(p.starts_at))) continue;
-          seenDays.add(localDayKey(p.starts_at));
-          otherDetails.set(p.id, p.lots);
-          const item = Object.assign({}, p); delete item.lots;
-          merged.push(item);
-          needed--;
+          if (S) {
+            if (p.status === 'ended' && needed <= 0 && !auction) continue;
+            if ((p.status === 'scheduled' || p.status === 'live') && seenDays.has(localDayKey(p.starts_at)) && p.is_base_schedule) continue;
+            otherDetails.set(p.id, p.lots || []);
+            const item = Object.assign({}, p); delete item.lots;
+            merged.push(item);
+            if (p.status === 'scheduled' || p.status === 'live') { seenDays.add(localDayKey(p.starts_at)); needed--; }
+          } else {
+            if (needed <= 0) break;
+            if (seenDays.has(localDayKey(p.starts_at))) continue;
+            seenDays.add(localDayKey(p.starts_at));
+            otherDetails.set(p.id, p.lots);
+            const item = Object.assign({}, p); delete item.lots;
+            merged.push(item);
+            needed--;
+          }
         }
       }
       others = merged;
@@ -389,7 +406,7 @@
       if (liveItem) featuredItem = liveItem;
       else if (sunItem) featuredItem = sunItem;
       else if (nextAuction) featuredItem = nextAuction;
-      else featuredItem = sortedAll.find((x) => x.status === 'scheduled') || null;
+      else featuredItem = sortedAll.find((x) => x.status === 'scheduled') || sortedAll[0] || null;
       return featuredItem;
     }
 
@@ -472,10 +489,16 @@
       auction = Object.assign({}, a); delete auction.lots;
       if (!sameAuction) { lots.clear(); bidsCache.clear(); iBid.clear(); outbid.clear(); ext.clear(); }
       const seen = new Set();
+      let previewLog = null;
+      if (a.is_preview) { try { previewLog = JSON.parse(localStorage.getItem('bnl_preview_bid_log') || '[]'); } catch (_) { previewLog = []; } }
       for (const l of lotList) {
         seen.add(l.id);
         const savedBid = a.is_preview ? readPreviewBid(l.id) : null;
-        lots.set(l.id, Object.assign({}, lots.get(l.id) || {}, l, savedBid ? { current_bid: savedBid.current_bid, bid_count: savedBid.bid_count, min_next_bid: savedBid.min_next_bid, i_am_leading: savedBid.i_am_leading, reserve_met: true } : {}));
+        lots.set(l.id, Object.assign({}, lots.get(l.id) || {}, l, savedBid && l.current_bid == null ? { current_bid: savedBid.current_bid, bid_count: savedBid.bid_count, min_next_bid: savedBid.min_next_bid, i_am_leading: savedBid.i_am_leading, reserve_met: savedBid.reserve_met } : {}));
+        if (a.is_preview && Array.isArray(previewLog)) {
+          const myBids = previewLog.filter((b) => b.lot_id === l.id).map((b) => ({ ...b, mine: !!(me() && b.bidder && b.bidder.id === me().id) }));
+          if (myBids.length) bidsCache.set(l.id, myBids);
+        }
       }
       for (const id of [...lots.keys()]) if (!seen.has(id)) lots.delete(id);
       lotHtmlCache.clear(); lotStateSeen.clear();
@@ -954,6 +977,7 @@
                 throw { code: 'PAYMENT_FAILED', message: 'The (simulated) payment was declined.' };
               }
               savePreviewPass(a.id);
+              if (window.BNL_SCHEDULE) window.BNL_SCHEDULE.recordPass(a.id, me(), a.pass_token_amount, 'pay_demo_' + Date.now().toString(36).toUpperCase());
               m.close();
               if (!alive) return;
               auction.has_pass = true;
@@ -1110,6 +1134,7 @@
         const inc = Number(cur.min_increment) || 1000;
         const patch = { id: lotId, current_bid: amount, bid_count: nextCount, min_next_bid: amount + inc, i_am_leading: true, reserve_met: true };
         savePreviewBid(lotId, patch);
+        if (window.BNL_SCHEDULE) window.BNL_SCHEDULE.recordBid(lotId, auction.id, me(), amount, patch);
         bidModal.m.close(); bidModal = null;
         mergeLot(patch);
         pushBid({ id: 'demo-' + Date.now(), lot_id: lotId, amount, bidder_label: 'You', created_at: new Date().toISOString(), mine: true });
@@ -1152,6 +1177,10 @@
        Winner: open the deal thread of a sold lot
        ========================================================== */
     async function openDeal(lotId, btn) {
+      if (auction && auction.is_preview) {
+        toast('Demo auction win confirmed! Check My Orders or chat in My Offers.');
+        return;
+      }
       setBusy(btn, true, 'Opening…');
       try {
         const r = await api('GET', '/offers', { kind: 'auction', role: 'buyer', page_size: 100 });
@@ -1193,6 +1222,7 @@
         stopLive();
         root.removeEventListener('click', onClick);
         document.removeEventListener('visibilitychange', onVis);
+        window.removeEventListener('storage', onStorage);
         if (unsubAuth) unsubAuth();
         for (const t of modals.keys()) if (modalRoot(t)) { closeModal(); break; }
         bidModal = null;

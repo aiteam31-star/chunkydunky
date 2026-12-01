@@ -177,7 +177,8 @@
         else notice = `You are signed in as ${me.email} (${me.role}). This area is for ${cfg.role} accounts.`;
       }
       app.innerHTML = `<div class="gate"><div class="card">
-        <h1>${esc(cfg.brand || 'Chunky Dunky')} ${esc(cfg.sub || '')}</h1>
+        <div class="gate-brand">${cfg.brand ? `<strong>${esc(cfg.brand)}</strong>` : '<img src="/assets/brand/chunky-dunky-logo.png" alt="Chunky Dunky" width="146" height="70">'}${cfg.sub ? `<span class="gate-sub">${esc(cfg.sub)} Portal</span>` : ''}</div>
+        <h1 class="sr-only">${esc(cfg.brand || 'Chunky Dunky')} ${esc(cfg.sub || '')}</h1>
         ${me ? `<h2 class="gate-denied" role="alert">Not authorised</h2><p>${esc(notice)}</p><div class="row"><button class="btn" id="gSignOut">Sign out</button><a class="btn" href="/">Back to the shop</a></div>` : `
         <p>Demo sign-in: type anything (or leave it blank) and press Sign in.</p>
         <form id="gForm" novalidate>
@@ -205,7 +206,7 @@
       const me = BNL.auth.me;
       app.innerHTML = `<div class="dash">
         <aside class="dash-side">
-          <div class="dash-brand">${cfg.brand ? esc(cfg.brand) : '<img src="/assets/brand/chunky-dunky-logo-light.png" alt="Chunky Dunky" height="34">'}<small>${esc(cfg.sub || '')}</small></div>
+          <a class="dash-brand" href="/" title="Back to Chunky Dunky storefront">${cfg.brand ? esc(cfg.brand) : '<span class="dash-brand-pill"><img src="/assets/brand/chunky-dunky-logo.png" alt="Chunky Dunky" width="132" height="63"></span>'}<small>${esc(cfg.sub ? cfg.sub + ' Portal' : '')}</small></a>
           <nav class="dash-nav" id="dNav" aria-label="Sections">${cfg.pages.map((p) => `<a href="#/${esc(p.id)}" data-p="${esc(p.id)}"><span>${esc(p.label)}</span><span class="count" data-badge="${esc(p.id)}" hidden></span></a>`).join('')}</nav>
           <div class="dash-user"><b>${esc(me.name)}</b><small>${esc(me.email)}</small><a href="/">Shop</a><a href="#" id="dOut">Sign out</a></div>
         </aside>
@@ -221,9 +222,10 @@
         pageHead: Dash.pageHead,
       };
       async function route() {
-        const [, id, rawParam] = (location.hash.match(/^#\/([^/]+)(?:\/(.+))?$/) || []);
+        const [, rawId, rawParam] = (location.hash.match(/^#\/([^/]+)(?:\/(.+))?$/) || []);
+        const id = rawId && !cfg.pages.some((p) => p.id === rawId) && cfg.pages.some((p) => p.id === rawId + 's') ? rawId + 's' : rawId;
         const page = cfg.pages.find((p) => p.id === id) || cfg.pages.find((p) => p.id === cfg.defaultPage) || cfg.pages[0];
-        if (!id) return ctx.navigate(page.id);
+        if (!rawId) return ctx.navigate(page.id);
         const my = ++seq;
         document.querySelectorAll('#dNav a').forEach((a) => a.classList.toggle('on', a.dataset.p === page.id));
         main.innerHTML = '<div class="loading">Loading…</div>';
