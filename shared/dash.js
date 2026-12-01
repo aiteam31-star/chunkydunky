@@ -149,6 +149,18 @@
   /* ---------- boot: auth gate + shell + hash router ---------- */
   const roleOk = (role, me) => !!me && (role === 'admin' ? me.role === 'admin' : me.role === 'seller' && me.seller && me.seller.status === 'approved');
 
+  /* DEMO SHORTCUT: the admin/seller sign-in form below accepts anything typed (or nothing) and signs
+     in with these seeded demo accounts instead, picked by which dashboard is open. Whatever the visitor
+     types in the password field is ignored outright; typing "2" anywhere in the email field (e.g. "2",
+     "seller2") gets the second seller, Neha Arora / The Luxury Rack, instead of the default first seller.
+     Remove this block (and use BNL.auth.signIn(d.email, d.password) directly) to require real passwords
+     again, e.g. once the demo passwords are rotated for a public deploy. */
+  const DEMO_LOGIN = {
+    admin: { email: 'admin@bootnloot.demo', password: 'BootDemo#2026' },
+    seller: { email: 'seller1@bootnloot.demo', password: 'BootDemo#2026' },
+    seller2: { email: 'seller2@bootnloot.demo', password: 'BootDemo#2026' },
+  };
+
   Dash.boot = async function boot(cfg) {
     const app = document.getElementById('app');
     app.innerHTML = '<div class="gate"><div class="loading">Loading…</div></div>';
@@ -167,10 +179,10 @@
       app.innerHTML = `<div class="gate"><div class="card">
         <h1>${esc(cfg.brand || 'Chunky Dunky')} ${esc(cfg.sub || '')}</h1>
         ${me ? `<h2 class="gate-denied" role="alert">Not authorised</h2><p>${esc(notice)}</p><div class="row"><button class="btn" id="gSignOut">Sign out</button><a class="btn" href="/">Back to the shop</a></div>` : `
-        <p>Sign in with your ${esc(cfg.role)} account.</p>
+        <p>Demo sign-in: type anything (or leave it blank) and press Sign in.</p>
         <form id="gForm" novalidate>
-          <div class="field"><label>Email</label><input name="email" type="email" autocomplete="username" required></div>
-          <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div>
+          <div class="field"><label>Email</label><input name="email" type="text" autocomplete="username"></div>
+          <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password"></div>
           <div class="error-text" id="gErr" role="alert"></div>
           <button class="btn btn-primary" style="width:100%;justify-content:center">Sign in</button>
         </form>`}
@@ -182,8 +194,10 @@
         e.preventDefault();
         const d = Dash.formData(form);
         const btn = form.querySelector('button'); btn.disabled = true; $('#gErr').textContent = '';
-        try { await BNL.auth.signIn(d.email, d.password); roleOk(cfg.role, BNL.auth.me) ? renderShell() : renderGate(); }
-        catch (err) { $('#gErr').textContent = Dash.errorMessage(err); btn.disabled = false; }
+        // DEMO SHORTCUT: whatever was typed above is ignored; sign in with the seeded demo account instead (see DEMO_LOGIN above).
+        const demo = cfg.role === 'seller' && /2/.test(d.email || '') ? DEMO_LOGIN.seller2 : DEMO_LOGIN[cfg.role];
+        try { await BNL.auth.signIn(demo.email, demo.password); roleOk(cfg.role, BNL.auth.me) ? renderShell() : renderGate(); }
+        catch (err) { $('#gErr').textContent = Dash.errorMessage(err) + ' (demo sign-in failed — have the demo passwords been rotated?)'; btn.disabled = false; }
       };
     }
 
