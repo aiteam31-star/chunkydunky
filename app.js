@@ -333,8 +333,9 @@ function VendorCard(v) {
 }
 
 function CategoryCard(c, i) {
+  const cut = /^assets\//.test(c.img || '');
   return `
-  <button class="cat-card" data-action="filter-cat" data-cat="${c.key}" aria-label="Shop ${esc(c.label)}">
+  <button class="cat-card${cut ? ' is-cutout' : ''}" data-action="filter-cat" data-cat="${c.key}" aria-label="Shop ${esc(c.label)}">
     ${img(c.img, 700, c.label)}
     <span class="num">0${i + 1}</span>
     <span class="cat-txt"><span><small>${esc(c.tag)}</small><h3>${esc(c.label)}</h3></span><span class="arrow">${ICON.arrow}</span></span>
@@ -702,7 +703,7 @@ function renderProduct(p, detail) {
   refreshPdActions();
   window.scrollTo(0, 0);
   if (window.BNL_trend) safe(() => BNL_trend.initPanel(p));
-  setNav(p.student ? 'students' : p.cat === 'sneakers' ? 'sneakers' : p.cat === 'accessories' ? 'accessories' : 'clothing');
+  setNav(p.student ? 'students' : p.cat === 'sneakers' ? 'sneakers' : p.cat === 'watches' ? 'watches' : p.cat === 'accessories' ? 'accessories' : 'clothing');
   const box = $('#pdImg');
   box.addEventListener('click', () => box.classList.toggle('zoom'));
   box.addEventListener('mousemove', (e) => {
@@ -1003,7 +1004,8 @@ async function submitSeller(form) {
 /* ---------- account sync: guest bag + wishlist merge into the account on sign-in ---------- */
 const readLocalWish = () => { const v = store.get('bnl_wish', []); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; };
 const readGuestCart = () => { const v = store.get('bnl_cart', []); return (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v) : []).filter((x) => typeof x === 'string' && uuidRe.test(x)); };
-const saveWish = () => { if (!useServer()) store.set('bnl_wish', [...S.wish]); };
+const isLocalCatalogId = (id) => { const p = prodOf(id); return !!(p && p.localCatalog); };
+const saveWish = () => store.set('bnl_wish', useServer() ? [...S.wish].filter(isLocalCatalogId) : [...S.wish]);
 const saveGuestCart = () => store.set('bnl_cart', S.guestCart);
 
 function onAuth(profile) {
@@ -1049,16 +1051,18 @@ async function syncAccount() {
 }
 async function mergeGuestData(u) {
   const wl = readLocalWish(), gc = readGuestCart();
-  if (wl.length) {
-    try { const r = await B.post('/wishlist/merge', { product_ids: wl.slice(0, 100) }); S.wish = new Set(r.ids || []); store.set('bnl_wish', []); }
+  const serverWl = wl.filter((id) => !isLocalCatalogId(id)), localWl = wl.filter(isLocalCatalogId);
+  if (serverWl.length) {
+    try { const r = await B.post('/wishlist/merge', { product_ids: serverWl.slice(0, 100) }); S.wish = new Set([...(r.ids || []), ...localWl]); store.set('bnl_wish', localWl); }
     catch (e) { if (e.code === 'ACCOUNT_SUSPENDED') return fail(e); }
   }
   if (gc.length) {
     let ok = 0, skipped = 0, left = [];
     for (let i = 0; i < gc.length; i++) {
-      if (S.user !== u) { left = gc.slice(i); break; }
+      if (isLocalCatalogId(gc[i])) { left.push(gc[i]); continue; }
+      if (S.user !== u) { left.push(...gc.slice(i)); break; }
       try { await B.post('/cart', { product_id: gc[i] }); ok++; }
-      catch (e) { if (e.code === 'NETWORK' || e.code === 'ACCOUNT_SUSPENDED') { left = gc.slice(i); break; } skipped++; }
+      catch (e) { if (e.code === 'NETWORK' || e.code === 'ACCOUNT_SUSPENDED') { left.push(...gc.slice(i)); break; } skipped++; }
     }
     S.guestCart = left; saveGuestCart();
     if (ok) toast(`${ok} piece${ok === 1 ? '' : 's'} from your guest bag ${ok === 1 ? 'was' : 'were'} added to your account.`);
@@ -1067,7 +1071,8 @@ async function mergeGuestData(u) {
 }
 async function loadWishlist() {
   if (!useServer()) return;
-  try { const r = await B.get('/wishlist'); (r.items || []).forEach(cacheProduct); S.wish = new Set(r.ids || []); afterWishChange(); }
+  const localWl = readLocalWish().filter(isLocalCatalogId);
+  try { const r = await B.get('/wishlist'); (r.items || []).forEach(cacheProduct); S.wish = new Set([...(r.ids || []), ...localWl]); afterWishChange(); }
   catch (e) { if (e.code === 'ACCOUNT_SUSPENDED') fail(e); }
 }
 async function loadCart() {
@@ -1243,9 +1248,9 @@ function syncFilters() {
   $$('#catChips .chip').forEach((c) => { const on = c.dataset.cat === S.f.cat; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
 }
 function setCategory(cat) {
-  S.f.cat = cat; S.f.brand = ''; S.shown = 8;
+  S.f.cat = cat; S.f.brand = ''; S.shown = 16;
   goSectionThen('shop', () => { syncFilters(); renderGrid(); });
-  setNav(cat === 'clothing' ? 'clothing' : ['sneakers', 'accessories'].includes(cat) ? cat : 'home');
+  setNav(cat === 'clothing' ? 'clothing' : ['sneakers', 'watches', 'accessories'].includes(cat) ? cat : 'home');
 }
 function goSectionThen(id, fn) {
   if (S.view !== 'home') { S.pendingScroll = id; if (location.hash && location.hash !== '#/') location.hash = '#/'; else renderView(); /* showHome applies the filter state */ }
@@ -1257,9 +1262,16 @@ function goSectionThen(id, fn) {
    ========================================================== */
 const isWished = (id) => S.wish.has(id) || S.wishStu.has(id);
 const wishCount = () => [...S.wish].filter((id) => prodOf(id)).length + S.wishStu.size;
+function localCartLines() {
+  return S.guestCart.map((id) => {
+    const p = prodOf(id);
+    if (!p) return null;
+    if (useServer() && !p.localCatalog) return null;
+    return { id: null, product: p, price: p.price, list_price: p.price, locked_price: null, deal: null, issue: null };
+  }).filter(Boolean);
+}
 function cartLines() {
-  if (useServer()) return S.cart.items;
-  return S.guestCart.map((id) => { const p = prodOf(id); return p ? { id: null, product: p, price: p.price, list_price: p.price, locked_price: null, deal: null, issue: null } : null; }).filter(Boolean);
+  return useServer() ? S.cart.items.concat(localCartLines()) : localCartLines();
 }
 const cartCount = () => cartLines().length;
 const cartTotal = () => { const ls = cartLines().filter((l) => !l.issue); return Math.round(ls.reduce((a, l) => a + Math.round(l.price * 100), 0)) / 100; };
@@ -1321,7 +1333,8 @@ async function addToCart(id, dealId) {
   }
 }
 async function removeFromCart(id) {
-  if (useServer() && !p.localCatalog) { try { setCart(await B.del('/cart/' + id)); } catch (e) { return fail(e); } }
+  const p = prodOf(id);
+  if (useServer() && !(p && p.localCatalog)) { try { setCart(await B.del('/cart/' + id)); } catch (e) { return fail(e); } }
   else { S.guestCart = S.guestCart.filter((x) => x !== id); saveGuestCart(); afterCartChange(); }
   if (S.view === 'checkout') showCheckout();
 }
@@ -1421,6 +1434,13 @@ async function goCheckout() {
    CHECKOUT (simulated payment) -> POST /api/checkout
    ========================================================== */
 const CO_MAP = { 'shipping.name': 'coName', 'shipping.phone': 'coPhone', 'shipping.line1': 'coLine1', 'shipping.line2': 'coLine2', 'shipping.city': 'coCity', 'shipping.state': 'coState', 'shipping.pincode': 'coPin', 'payment.card_number': 'coCard' };
+const localOrderKey = () => 'bnl_local_orders_' + ((S.user && S.user.id) || 'guest');
+const readLocalOrders = () => { const v = store.get(localOrderKey(), []); return Array.isArray(v) ? v : []; };
+const saveLocalOrder = (o) => { const list = readLocalOrders().filter((x) => x && x.id !== o.id); list.unshift(o); store.set(localOrderKey(), list.slice(0, 40)); };
+function makeSimUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16); });
+}
 
 function authGuard(label, title, body, allowAdmin) {
   if (!S.authReady) { mount(loadingHTML('Checking your account'), 'gate'); return false; }
@@ -1470,8 +1490,8 @@ async function showCheckout() {
           </div>
         </fieldset>
         <fieldset>
-          <legend>Payment <span class="sim-tag">Simulated</span></legend>
-          <div class="sim-box">${ICON.shield}<div><strong>No real money moves.</strong> This is a simulated card payment for the demo. Card <b>4242 4242 4242 4242</b> succeeds. Card <b>4000 0000 0000 0002</b> simulates a declined payment.
+          <legend>Payment <span class="sim-tag">Razorpay Demo · Simulated</span></legend>
+          <div class="sim-box">${ICON.shield}<div><strong>No real money moves.</strong> Simulated Razorpay &amp; card demo payment. Card <b>4242 4242 4242 4242</b> succeeds. Card <b>4000 0000 0000 0002</b> simulates a declined payment.
             <div class="sim-btns"><button type="button" class="chip" data-action="fill-card" data-card="4242 4242 4242 4242">Use the success card</button><button type="button" class="chip" data-action="fill-card" data-card="4000 0000 0000 0002">Use the declined test card</button></div></div></div>
           <div class="form-grid">
             ${field('coCard', 'Card number', 'type="text" inputmode="numeric" autocomplete="off" maxlength="23" value="4242 4242 4242 4242"')}
@@ -1516,15 +1536,48 @@ async function placeOrder(form) {
   if (first) { Object.entries(errs).forEach(([k, m]) => setFieldError(k, m)); $('#' + first).focus(); $('#coErr').textContent = 'Please fix the highlighted fields.'; return; }
   const btn = $('#coSubmit'), label = btn.textContent;
   S.placing = true; btn.disabled = true; btn.textContent = 'Processing payment…'; btn.setAttribute('aria-busy', 'true');
+  const shipping = { name: f.coName.trim(), phone: f.coPhone.trim(), line1: f.coLine1.trim(), line2: f.coLine2.trim(), city: f.coCity.trim(), state: f.coState.trim(), pincode: f.coPin.trim() };
+  const cardNum = f.coCard.replace(/[\s-]/g, '');
+  const localItems = localCartLines();
   try {
-    const { order } = await B.post('/checkout', {
-      shipping: { name: f.coName.trim(), phone: f.coPhone.trim(), line1: f.coLine1.trim(), line2: f.coLine2.trim(), city: f.coCity.trim(), state: f.coState.trim(), pincode: f.coPin.trim() },
-      payment: { method: 'simulated', card_number: f.coCard.replace(/[\s-]/g, '') },
-    });
-    S.justPlaced = order.id;
-    S.cart = { items: [], count: 0, subtotal: 0, has_issues: false }; afterCartChange();
+    let targetOrderId = null;
+    if (S.cart.items.length) {
+      const { order } = await B.post('/checkout', { shipping, payment: { method: 'simulated', card_number: cardNum } });
+      targetOrderId = order.id;
+      S.cart = { items: [], count: 0, subtotal: 0, has_issues: false };
+    }
+    if (localItems.length) {
+      if (!targetOrderId && cardNum === '4000000000000002') {
+        throw { code: 'PAYMENT_FAILED', message: 'Your simulated card was declined. Try 4242 4242 4242 4242 for a successful payment.' };
+      }
+      const localOrder = {
+        id: makeSimUuid(),
+        created_at: new Date().toISOString(),
+        status: 'paid',
+        fulfillment: 'placed',
+        payment_provider: 'razorpay-sim',
+        payment_ref: 'pay_demo_' + Date.now().toString(36).toUpperCase(),
+        total: localItems.reduce((sum, l) => sum + Number(l.price || 0), 0),
+        shipping,
+        items: localItems.map((l) => ({
+          title: l.product.name,
+          brand: l.product.brand,
+          image: l.product.img,
+          price: l.price,
+          seller: l.product.seller || { store_name: 'Chunky Dunky', slug: '' },
+          fulfillment_status: 'placed',
+          deal_id: null,
+        })),
+      };
+      saveLocalOrder(localOrder);
+      S.guestCart = S.guestCart.filter((id) => !isLocalCatalogId(id));
+      saveGuestCart();
+      if (!targetOrderId) targetOrderId = localOrder.id;
+    }
+    S.justPlaced = targetOrderId;
+    afterCartChange();
     refreshCatalog();
-    location.hash = '#/orders/' + order.id;
+    location.hash = '#/orders/' + targetOrderId;
   } catch (e) {
     S.placing = false;
     if (e.code !== 'CART_INVALID' && e.code !== 'TOTAL_MISMATCH' && e.code !== 'EMPTY_CART' && e.code !== 'ITEM_UNAVAILABLE') refreshCart();
@@ -1581,14 +1634,24 @@ async function showOrders() {
 }
 async function loadOrdersPage(seq) {
   const op = S.ordersPage, body = $('#ordersBody');
+  const localOrders = op.page === 0 ? readLocalOrders() : [];
+  let serverErr = null;
   try {
     const r = await B.get('/orders', { page: op.page + 1, page_size: 10 });
     if (seq !== S.seq) return;
-    op.page = r.page; op.total = r.total; op.items = op.items.concat(r.items || []);
+    op.page = r.page; op.total = (r.total || 0) + localOrders.length;
+    const seen = new Set(op.items.map((x) => x.id));
+    for (const o of localOrders) if (!seen.has(o.id)) { seen.add(o.id); op.items.push(o); }
+    for (const o of (r.items || [])) if (!seen.has(o.id)) { seen.add(o.id); op.items.push(o); }
+    op.items.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   } catch (e) {
     if (seq !== S.seq) return;
     if (op.items.length) return toast(errMsg(e));
-    body.innerHTML = `<div class="state error" role="alert"><h2 class="display">Couldn't load your orders</h2><p>${esc(errMsg(e))}</p><div class="state-btns"><button class="btn btn-dark" data-action="retry">Try again</button></div></div>`;
+    if (localOrders.length) { op.items = localOrders; op.total = localOrders.length; }
+    else serverErr = e;
+  }
+  if (serverErr) {
+    body.innerHTML = `<div class="state error" role="alert"><h2 class="display">Couldn't load your orders</h2><p>${esc(errMsg(serverErr))}</p><div class="state-btns"><button class="btn btn-dark" data-action="retry">Try again</button></div></div>`;
     return;
   }
   if (!op.items.length) { body.innerHTML = `<div class="state"><h2 class="display">No orders yet</h2><p>When you place an order it shows up here with live shipping status.</p><div class="state-btns"><button class="btn btn-dark" data-action="shop-all">Browse the archive</button></div></div>`; return; }
@@ -1601,11 +1664,13 @@ async function showOrder(id) {
   setTitle('Order');
   mount(`<section class="section" style="padding-top:28px"><div class="wrap">${panelLoading('Loading your order')}</div></section>`, 'order');
   if (!uuidRe.test(id)) return mount(stateHTML('Order not found', 'We couldn\'t find that order on your account.', '<a class="btn btn-dark" href="#/orders">My orders</a>'), 'order');
-  let o;
-  try { ({ order: o } = await B.get('/orders/' + id)); }
-  catch (e) {
-    if (seq !== S.seq) return;
-    return mount(e.code === 'NOT_FOUND' ? stateHTML('Order not found', 'We couldn\'t find that order on your account.', '<a class="btn btn-dark" href="#/orders">My orders</a>') : errorState(e), 'order');
+  let o = readLocalOrders().find((x) => x.id === id) || null;
+  if (!o) {
+    try { ({ order: o } = await B.get('/orders/' + id)); }
+    catch (e) {
+      if (seq !== S.seq) return;
+      return mount(e.code === 'NOT_FOUND' ? stateHTML('Order not found', 'We couldn\'t find that order on your account.', '<a class="btn btn-dark" href="#/orders">My orders</a>') : errorState(e), 'order');
+    }
   }
   if (seq !== S.seq) return;
   const ship = o.shipping || {}, placed = S.justPlaced === o.id; S.justPlaced = null;
@@ -1832,6 +1897,105 @@ function runAction(fn, t, e) {
     });
   }
 }
+/* ==========================================================
+   NAVBAR HOVER DROPDOWN (Category -> Brands -> Models -> Product)
+   ========================================================== */
+const DROP_CATS = new Set(['sneakers', 'watches', 'clothing', 'accessories']);
+let dropState = { cat: '', brand: '', timer: null };
+
+function catProducts(cat) {
+  return CAT.list.filter((p) => (cat === 'clothing' ? CLOTHING.includes(p.cat) : p.cat === cat));
+}
+function renderNavDrop(cat, activeBrand) {
+  const drop = $('#navDrop');
+  if (!drop) return;
+  if (CAT.state !== 'ready') {
+    drop.innerHTML = '<div class="nav-drop-in"><p style="color:#55555a;font-size:13px">Loading brands…</p></div>';
+    drop.hidden = false;
+    loadCatalog().then(() => { if (!drop.hidden && dropState.cat === cat) renderNavDrop(cat, activeBrand); }).catch(() => {});
+    return;
+  }
+  const items = catProducts(cat);
+  const byBrand = new Map();
+  for (const p of items) {
+    if (!byBrand.has(p.brand)) byBrand.set(p.brand, []);
+    byBrand.get(p.brand).push(p);
+  }
+  const brands = [...byBrand.keys()].sort((a, b) => a.localeCompare(b));
+  if (!brands.length) { closeNavDrop(); return; }
+  const sel = brands.includes(activeBrand) ? activeBrand : brands[0];
+  dropState.cat = cat;
+  dropState.brand = sel;
+  const models = byBrand.get(sel) || [];
+  const catName = cat === 'clothing' ? 'Clothing' : (CAT_LABEL[cat] || cat);
+  drop.innerHTML = `
+    <div class="nav-drop-in">
+      <div class="nav-drop-brands" role="menu" aria-label="${esc(catName)} brands">
+        <div class="nav-drop-head">${esc(catName)} Brands</div>
+        ${brands.map((b) => `<button type="button" class="nav-brand-btn${b === sel ? ' on' : ''}" data-drop-brand="${esc(b)}"><span>${esc(b)}</span><small>${byBrand.get(b).length}</small></button>`).join('')}
+      </div>
+      <div>
+        <div class="nav-drop-head">${esc(sel)} Models (${models.length})</div>
+        <div class="nav-drop-models-grid">
+          ${models.map((m) => `<a class="nav-model" href="#/product/${encodeURIComponent(m.id)}" data-action="open-product" data-id="${esc(m.id)}">
+            <span class="nav-model-img">${img(m.img, 160, m.name)}</span>
+            <span><strong>${esc(m.name)}</strong><small>${inr(m.price)}</small></span>
+          </a>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  drop.hidden = false;
+  $$('.nav-links a[data-cat]').forEach((a) => a.classList.toggle('drop-open', a.dataset.cat === cat));
+}
+function openNavDrop(cat) {
+  if (!DROP_CATS.has(cat)) return;
+  clearTimeout(dropState.timer);
+  const keepBrand = dropState.cat === cat ? dropState.brand : '';
+  renderNavDrop(cat, keepBrand);
+}
+function scheduleCloseNavDrop() {
+  clearTimeout(dropState.timer);
+  dropState.timer = setTimeout(closeNavDrop, 140);
+}
+function closeNavDrop() {
+  clearTimeout(dropState.timer);
+  dropState.cat = '';
+  dropState.brand = '';
+  const drop = $('#navDrop');
+  if (drop) drop.hidden = true;
+  $$('.nav-links a.drop-open').forEach((a) => a.classList.remove('drop-open'));
+}
+const navEl = $('#nav');
+if (navEl) {
+  navEl.addEventListener('mouseover', (e) => {
+    const link = e.target.closest('.nav-links a[data-cat]');
+    if (link && DROP_CATS.has(link.dataset.cat)) { openNavDrop(link.dataset.cat); return; }
+    if (e.target.closest('#navDrop')) {
+      clearTimeout(dropState.timer);
+      const bbtn = e.target.closest('[data-drop-brand]');
+      if (bbtn && bbtn.dataset.dropBrand !== dropState.brand) renderNavDrop(dropState.cat, bbtn.dataset.dropBrand);
+    }
+  });
+  navEl.addEventListener('mouseleave', scheduleCloseNavDrop);
+  navEl.addEventListener('focusin', (e) => {
+    const link = e.target.closest('.nav-links a[data-cat]');
+    if (link && DROP_CATS.has(link.dataset.cat)) openNavDrop(link.dataset.cat);
+    const bbtn = e.target.closest('[data-drop-brand]');
+    if (bbtn && bbtn.dataset.dropBrand !== dropState.brand) renderNavDrop(dropState.cat, bbtn.dataset.dropBrand);
+  });
+  navEl.addEventListener('click', (e) => {
+    const bbtn = e.target.closest('[data-drop-brand]');
+    if (bbtn && dropState.cat) {
+      const cat = dropState.cat, brand = bbtn.dataset.dropBrand;
+      closeNavDrop();
+      S.f.cat = cat; S.f.brand = brand; S.shown = 16;
+      goSectionThen('shop', () => { syncFilters(); renderGrid(); });
+      return;
+    }
+    if (e.target.closest('#navDrop [data-action="open-product"]')) closeNavDrop();
+  });
+}
+
 document.addEventListener('click', (e) => {
   const cb = e.target.closest('[data-car]');
   if (cb) { const tr = cb.parentElement.querySelector('.car-track'); tr.scrollBy({ left: +cb.dataset.car * tr.clientWidth * 0.9, behavior: 'smooth' }); return; }
@@ -1840,12 +2004,13 @@ document.addEventListener('click', (e) => {
   if (t.tagName === 'A') e.preventDefault();
   if (t.disabled || t.getAttribute('aria-busy') === 'true') return;
   if (pop && !pop.hidden && t.closest('#profilePop')) { const pb = $('#profileBtn'); if (pb) pb.focus({ preventScroll: true }); closePopup(); }   // so a dialog opened from the menu hands focus back to the menu button
+  closeNavDrop();
   const fn = H[t.dataset.action]; if (fn) runAction(fn, t, e);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     const pop = $('#profilePop'); const popOpen = pop && !pop.hidden;
-    closeModal(); closeSearch(); closeDrawers(); closeMenu(); closePopup();
+    closeModal(); closeSearch(); closeDrawers(); closeMenu(); closePopup(); closeNavDrop();
     if (popOpen) { const b = $('#profileBtn'); if (b) b.focus(); }
   }
   trapTab(e);
@@ -1853,7 +2018,7 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('change', (e) => {
   const s = e.target.closest('[data-filter]'); if (!s) return;
-  S.f[s.dataset.filter] = s.value; S.shown = 8; syncFilters(); renderGrid();
+  S.f[s.dataset.filter] = s.value; S.shown = 16; syncFilters(); renderGrid();
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'searchInput') renderSearch(e.target.value);

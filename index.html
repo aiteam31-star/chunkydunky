@@ -41,9 +41,10 @@
     <a class="logo" href="#/" data-action="go-home" aria-label="Chunky Dunky home"><img src="/assets/brand/chunky-dunky-logo.png" alt="Chunky Dunky" width="150" height="72"></a>
     <nav class="nav-links" aria-label="Primary">
       <a href="#/" data-action="go-home" data-nav="home">Home</a>
-      <a href="#shop" data-action="filter-cat" data-cat="sneakers" data-nav="sneakers">Sneakers</a>
-      <a href="#shop" data-action="filter-cat" data-cat="clothing" data-nav="clothing">Clothing</a>
-      <a href="#shop" data-action="filter-cat" data-cat="accessories" data-nav="accessories">Accessories</a>
+      <a href="#shop" data-action="filter-cat" data-cat="sneakers" data-nav="sneakers" aria-haspopup="true">Sneakers</a>
+      <a href="#shop" data-action="filter-cat" data-cat="watches" data-nav="watches" aria-haspopup="true">Watches</a>
+      <a href="#shop" data-action="filter-cat" data-cat="clothing" data-nav="clothing" aria-haspopup="true">Clothing</a>
+      <a href="#shop" data-action="filter-cat" data-cat="accessories" data-nav="accessories" aria-haspopup="true">Accessories</a>
       <a href="#collections" data-action="go-flex" data-nav="flex">Collections</a>
       <a href="#/students" data-action="go-students" data-nav="students">Students</a>
       <a href="#auction" data-action="go-auction" data-nav="auctions">Auctions <span class="dot-live" id="navLive" hidden></span></a>
@@ -59,12 +60,14 @@
       </div>
     </div>
   </div>
+  <div class="nav-drop" id="navDrop" hidden role="region" aria-label="Category brands and models"></div>
 </header>
 
 <aside class="mobile-menu" id="mobileMenu" aria-hidden="true">
   <button class="icon-btn close" data-action="toggle-menu" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   <a href="#/" data-action="go-home">Home</a>
   <a href="#shop" data-action="filter-cat" data-cat="sneakers">Sneakers</a>
+  <a href="#shop" data-action="filter-cat" data-cat="watches">Watches</a>
   <a href="#shop" data-action="filter-cat" data-cat="clothing">Clothing</a>
   <a href="#shop" data-action="filter-cat" data-cat="accessories">Accessories</a>
   <a href="#collections" data-action="go-flex">Collections</a>

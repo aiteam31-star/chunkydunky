@@ -472,7 +472,11 @@
       auction = Object.assign({}, a); delete auction.lots;
       if (!sameAuction) { lots.clear(); bidsCache.clear(); iBid.clear(); outbid.clear(); ext.clear(); }
       const seen = new Set();
-      for (const l of lotList) { seen.add(l.id); lots.set(l.id, Object.assign({}, lots.get(l.id) || {}, l)); }
+      for (const l of lotList) {
+        seen.add(l.id);
+        const savedBid = a.is_preview ? readPreviewBid(l.id) : null;
+        lots.set(l.id, Object.assign({}, lots.get(l.id) || {}, l, savedBid ? { current_bid: savedBid.current_bid, bid_count: savedBid.bid_count, min_next_bid: savedBid.min_next_bid, i_am_leading: savedBid.i_am_leading, reserve_met: true } : {}));
+      }
       for (const id of [...lots.keys()]) if (!seen.has(id)) lots.delete(id);
       lotHtmlCache.clear(); lotStateSeen.clear();
       for (const l of lots.values()) lotStateSeen.set(l.id, lotState(l));
@@ -605,15 +609,39 @@
       : st === 'ended' ? '<span class="bauc-status is-ended"><i aria-hidden="true"></i>Ended</span>'
         : '<span class="bauc-status"><i aria-hidden="true"></i>Upcoming</span>';
 
+    function previewPassKey() { const u = me(); return 'bnl_preview_passes_' + (u ? u.id : 'guest'); }
+    function hasPreviewPass(id) {
+      try { const arr = JSON.parse(localStorage.getItem(previewPassKey()) || '[]'); return Array.isArray(arr) && arr.includes(id); } catch (_) { return false; }
+    }
+    function savePreviewPass(id) {
+      try {
+        const arr = JSON.parse(localStorage.getItem(previewPassKey()) || '[]');
+        const set = new Set(Array.isArray(arr) ? arr : []);
+        set.add(id);
+        localStorage.setItem(previewPassKey(), JSON.stringify([...set]));
+      } catch (_) {}
+    }
+    function readPreviewBid(lotId) {
+      try { const m = JSON.parse(localStorage.getItem('bnl_preview_bids') || '{}'); return m[lotId] || null; } catch (_) { return null; }
+    }
+    function savePreviewBid(lotId, patch) {
+      try {
+        const m = JSON.parse(localStorage.getItem('bnl_preview_bids') || '{}');
+        m[lotId] = patch;
+        localStorage.setItem('bnl_preview_bids', JSON.stringify(m));
+      } catch (_) {}
+    }
+
     function passHTML(st) {
       const a = auction, price = Number(a.pass_token_amount) || 0;
       if (st === 'ended') return `<p class="bauc-passnote">This auction has ended. Passes are no longer on sale.</p>`;
       if (isAdmin()) return `<p class="bauc-passnote">You are signed in as an admin. Admin accounts can't buy passes or bid.</p>`;
-      if (a.is_preview) return `<button class="btn btn-dark bauc-passbtn" type="button" data-bauc-act="pass">${ICON.ticket}<span>Reserve your pass${price > 0 ? ' · ' + inr(price) : ' · free'}</span></button>
-        <p class="bauc-passnote">Opens ${esc(fmtClockOnly(a.starts_at))} · Closes ${esc(fmtClockOnly(a.ends_at))} on ${esc(fmtDay(a.starts_at))}. Preview schedule until synced in Admin.</p>`;
-      if (a.has_pass) return `<div class="bauc-have"><span class="bauc-chip ok">${ICON.check} You have a pass</span><p>${st === 'live' ? 'The auction is live: place a bid on any open lot below.' : 'You are in. Bidding opens when the countdown reaches zero.'}</p></div>`;
+      if (a.has_pass || (a.is_preview && hasPreviewPass(a.id))) {
+        a.has_pass = true;
+        return `<div class="bauc-have"><span class="bauc-chip ok">${ICON.check} You have a pass</span><p>${st === 'live' ? 'The auction is live: place a bid on any open lot below.' : a.is_preview ? 'Pass reserved (simulated). You can test demo bidding below or wait for the 11:00 am drop.' : 'You are in. Bidding opens when the countdown reaches zero.'}</p></div>`;
+      }
       return `<button class="btn btn-dark bauc-passbtn" type="button" data-bauc-act="pass">${ICON.ticket}<span>Reserve your pass${price > 0 ? ' · ' + inr(price) : ' · free'}</span></button>
-        <p class="bauc-passnote">A pass lets you bid on every lot in this auction.${price > 0 ? ' Token payment is simulated: no real money moves.' : ''}</p>`;
+        <p class="bauc-passnote">A pass lets you bid on every lot in this auction.${price > 0 ? ' Razorpay demo payment is simulated: no real money moves.' : ''}</p>`;
     }
 
     function lotHTML(l) {
@@ -641,8 +669,12 @@
       let act = '';
       if (sold && leading) act = `<button class="btn btn-dark btn-sm" type="button" data-bauc-act="deal" data-lot="${esc(l.id)}">Open your deal</button>`;
       else if (l.status === 'open' && st !== 'ended' && !isAdmin()) {
-        if (st === 'upcoming') act = a_has() ? '<span class="bauc-soon">You have a pass. Bidding opens soon.</span>' : '';
-        else if (auction && auction.is_preview) act = '<span class="bauc-soon">Preview schedule — publish in Admin to open live bidding.</span>';
+        if (auction && auction.is_preview) {
+          if (!me()) act = `<button class="btn btn-dark btn-sm" type="button" data-bauc-act="pass">Sign in &amp; reserve pass</button>`;
+          else if (!a_has()) act = `<button class="btn btn-line btn-sm" type="button" data-bauc-act="pass">Reserve pass to participate</button>`;
+          else if (leading) act = `<button class="btn btn-dark btn-sm" type="button" disabled>Highest bidder (demo)</button>`;
+          else act = `<button class="btn btn-dark btn-sm" type="button" data-bauc-act="demo-bid" data-lot="${esc(l.id)}">Place demo bid</button>`;
+        } else if (st === 'upcoming') act = a_has() ? '<span class="bauc-soon">You have a pass. Bidding opens soon.</span>' : '';
         else if (!me()) act = `<button class="btn btn-dark btn-sm" type="button" data-bauc-act="bid" data-lot="${esc(l.id)}">Sign in to bid</button>`;
         else if (!a_has()) act = `<button class="btn btn-line btn-sm" type="button" data-bauc-act="pass">Reserve a pass to bid</button>`;
         else if (leading) act = `<button class="btn btn-dark btn-sm" type="button" disabled aria-describedby="lotlead-${esc(l.id)}">Highest bidder</button><span class="bauc-sr" id="lotlead-${esc(l.id)}">You are the highest bidder. You can bid again when someone outbids you.</span>`;
@@ -666,7 +698,7 @@
         </div>
       </li>`;
     }
-    function a_has() { return !!(auction && auction.has_pass); }
+    function a_has() { return !!(auction && (auction.has_pass || (auction.is_preview && hasPreviewPass(auction.id)))); }
 
     function upcomingSideItems() {
       if (!auction) return [];
@@ -873,34 +905,40 @@
     function onVis() { if (!document.hidden && alive && auction) sync(); }
 
     /* ==========================================================
-       PASS MODAL
+       PASS MODAL (Razorpay Demo · Simulated Checkout)
        ========================================================== */
     async function openPass() {
       if (!auction) return;
-      if (auction.is_preview) { toast('Preview schedule — publish this auction in Admin (or run refresh-demo) to open live pass reservations.'); return; }
       const had = !!me();
       const u = await requireLogin();
       if (!u || !alive) return;
       if (u.role === 'admin') { toast("Admin accounts can't buy passes or bid."); return; }
       if (!had) await sync();
       if (!alive || !auction) return;
-      if (auction.has_pass) { toast('You already have a pass for this auction.'); renderFeatured(); return; }
+      if (a_has()) { toast('You already have a pass for this auction.'); renderFeatured(); return; }
       if (aState() === 'ended') { toast('This auction has ended.'); return; }
       const a = auction, price = Number(a.pass_token_amount) || 0;
       const m = openOwnModal(`
         <h3>Reserve your pass</h3>
         <p class="bauc-mlead">${esc(a.title)} · ${esc(fmtWhen(a.starts_at))}</p>
-        <div class="bauc-psum"><span>Auction pass</span><strong>${price > 0 ? inr(price) : 'Free'}</strong></div>
-        <p class="bauc-mtext">A pass lets you bid on every lot in this auction. ${price > 0 ? 'The token payment is simulated: no real money moves in this demo.' : 'This pass is free.'}</p>
+        <div class="bauc-psum"><span>Auction pass · Razorpay Demo</span><strong>${price > 0 ? inr(price) : 'Free'}</strong></div>
+        <p class="bauc-mtext">A pass lets you bid on every lot in this auction. ${price > 0 ? 'Simulated Razorpay checkout: no real money is charged.' : 'This pass is free.'}</p>
         <form data-bm-form="pass" novalidate>
-          ${price > 0 ? `<div class="bauc-f"><label for="baucCard">Test card number <span class="bauc-opt">optional</span></label>
+          ${price > 0 ? `<div class="bauc-f"><label for="baucCard">Test card / UPI <span class="bauc-opt">Razorpay simulation</span></label>
             <input id="baucCard" name="card" type="text" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="4242 4242 4242 4242" aria-describedby="baucCardHint">
-            <p class="bauc-hint" id="baucCardHint">Leave it empty or type any test number. 4000 0000 0000 0002 is always declined. Never enter a real card.</p></div>` : ''}
+            <div class="bauc-paychips">
+              <button type="button" class="chip" data-bm-act="fill-pass" data-card="4242 4242 4242 4242">Success Card (4242…)</button>
+              <button type="button" class="chip" data-bm-act="fill-pass" data-card="4000 0000 0000 0002">Declined Card (4000…)</button>
+            </div>
+            <p class="bauc-hint" id="baucCardHint">Leave empty or use 4242 4242 4242 4242 to succeed. 4000 0000 0000 0002 simulates a declined Razorpay payment.</p></div>` : ''}
           <p class="bauc-err" role="alert" data-bm-err hidden></p>
-          <button class="btn btn-dark bauc-wide" type="submit">${price > 0 ? `Pay ${inr(price)} and reserve (simulated)` : 'Reserve my free pass'}</button>
+          <button class="btn btn-dark bauc-wide" type="submit">${price > 0 ? `Pay ${inr(price)} via Razorpay Demo` : 'Reserve my free pass'}</button>
           <button class="bauc-link" type="button" data-bm-act="close">Not now</button>
         </form>`, {
-        click(act) { if (act === 'close') m.close(); },
+        click(act, el) {
+          if (act === 'close') m.close();
+          if (act === 'fill-pass') { const c = m.root().querySelector('#baucCard'); if (c) { c.value = el.dataset.card; showErr(m.root().querySelector('[data-bm-err]'), ''); c.focus(); } }
+        },
         async submit(name, form) {
           if (name !== 'pass') return;
           const err = m.root().querySelector('[data-bm-err]');
@@ -908,8 +946,24 @@
           const card = form.card ? form.card.value.trim() : '';
           if (card && !/^[0-9 -]{6,32}$/.test(card)) { showErr(err, 'Card numbers contain digits only.'); form.card.focus(); return; }
           showErr(err, '');
-          setBusy(btn, true, 'Processing…');
+          setBusy(btn, true, 'Processing Razorpay demo…');
           try {
+            if (a.is_preview) {
+              await new Promise((r) => setTimeout(r, 350));
+              if (card.replace(/[\s-]+/g, '') === '4000000000000002') {
+                throw { code: 'PAYMENT_FAILED', message: 'The (simulated) payment was declined.' };
+              }
+              savePreviewPass(a.id);
+              m.close();
+              if (!alive) return;
+              auction.has_pass = true;
+              const match = others.find((x) => x.id === a.id);
+              if (match) match.has_pass = true;
+              toast('Pass reserved via Razorpay demo! You can participate now.');
+              announce('Pass reserved. You have a pass for this auction.');
+              renderFeatured(); renderOthers();
+              return;
+            }
             const payment = { method: 'simulated' };
             if (card) payment.card_number = card;
             const res = await api('POST', '/auctions/' + encodeURIComponent(a.id) + '/pass', { payment });
@@ -934,22 +988,22 @@
     /* ==========================================================
        BID MODAL
        ========================================================== */
-    async function openBid(lotId) {
+    async function openBid(lotId, isDemo = false) {
       const had = !!me();
       const u = await requireLogin();
       if (!u || !alive) return;
       if (u.role === 'admin') { toast("Admin accounts can't bid."); return; }
-      if (!had) await sync();
+      if (!had && !isDemo) await sync();
       if (!alive) return;
       const lot = lots.get(lotId);
       if (!lot || !auction) return;
-      if (!auction.has_pass) { toast('You need a pass to bid. Reserve one first.'); openPass(); return; }
+      if (!a_has()) { toast('You need a pass to bid. Reserve one first.'); openPass(); return; }
       const st = lotState(lot);
-      if (st === 'upcoming') { toast(`Bidding opens ${fmtWhen(auction.starts_at)}.`); return; }
+      if (!isDemo && st === 'upcoming') { toast(`Bidding opens ${fmtWhen(auction.starts_at)}.`); return; }
       if (st === 'ended') { toast('Bidding on this lot has ended.'); return; }
 
       const m = openOwnModal(`
-        <h3>Place a bid</h3>
+        <h3>${isDemo ? 'Place demo bid' : 'Place a bid'}</h3>
         <p class="bauc-mlead">${esc([lot.brand, lot.title].filter(Boolean).join(' · '))}</p>
         <div class="bauc-bidnow">
           <div><span>Current bid</span><strong data-bf="current"></strong></div>
@@ -968,18 +1022,19 @@
           <button class="btn btn-dark bauc-wide" type="submit" data-bf="submit">Place bid</button>
         </form>
         <h4 class="bauc-subh sm">Recent bids</h4>
-        <ul class="bauc-bids" data-bf="bids" aria-live="polite"><li class="bauc-dim">Loading bids…</li></ul>`, {
+        <ul class="bauc-bids" data-bf="bids" aria-live="polite"><li class="bauc-dim">${isDemo ? 'Demo bidding ready.' : 'Loading bids…'}</li></ul>`, {
         click(act, el) {
           if (act === 'getpass') { m.close(); bidModal = null; openPass(); return; }
           if (act === 'quick') { const i = m.root().querySelector('#baucBid'); i.value = Number(el.dataset.v).toLocaleString('en-IN'); bidModal.touched = true; showErr(m.root().querySelector('[data-bm-err]'), ''); i.focus(); }
         },
         input(el) { if (el.id === 'baucBid') bidModal.touched = true; },
-        submit(name, form) { if (name === 'bid') placeBid(form); },
+        submit(name, form) { if (name === 'bid') placeBid(form, isDemo); },
       });
       bidModal = { m, lotId, touched: false, last: null };
       updateBidModal(lotId, true);
       const input = m.root() && m.root().querySelector('#baucBid');
       if (input) input.focus({ preventScroll: true });
+      if (isDemo) { renderBids(); return; }
       // authoritative lot + latest bids
       try {
         const d = await api('GET', '/lots/' + encodeURIComponent(lotId));
@@ -1038,7 +1093,7 @@
         : '<li class="bauc-dim">No bids yet. Be the first.</li>';
     }
 
-    async function placeBid(form) {
+    async function placeBid(form, isDemo = false) {
       const lotId = bidModal.lotId;
       const root = bidModal.m.root();
       const err = root.querySelector('[data-bm-err]');
@@ -1047,6 +1102,20 @@
       showErr(err, '');
       form.amount.removeAttribute('aria-invalid');
       if (amount === null) { showErr(err, 'Enter your bid as a number, for example 9,50,000.'); form.amount.setAttribute('aria-invalid', 'true'); form.amount.focus(); return; }
+      if (isDemo) {
+        const cur = lots.get(lotId);
+        const min = cur.min_next_bid != null ? Number(cur.min_next_bid) : Number(cur.starting_bid);
+        if (amount < min) { showErr(err, `Minimum bid is ${inr(min)}.`); form.amount.focus(); return; }
+        const nextCount = (Number(cur.bid_count) || 0) + 1;
+        const inc = Number(cur.min_increment) || 1000;
+        const patch = { id: lotId, current_bid: amount, bid_count: nextCount, min_next_bid: amount + inc, i_am_leading: true, reserve_met: true };
+        savePreviewBid(lotId, patch);
+        bidModal.m.close(); bidModal = null;
+        mergeLot(patch);
+        pushBid({ id: 'demo-' + Date.now(), lot_id: lotId, amount, bidder_label: 'You', created_at: new Date().toISOString(), mine: true });
+        toast(`Demo bid placed: ${inr(amount)}. You are the highest bidder!`);
+        return;
+      }
       setBusy(btn, true, 'Placing bid…');
       try {
         const res = await api('POST', '/lots/' + encodeURIComponent(lotId) + '/bids', { amount });
@@ -1099,7 +1168,8 @@
       if (!t || !root.contains(t)) return;
       switch (t.dataset.baucAct) {
         case 'pass': return openPass();
-        case 'bid': return openBid(t.dataset.lot);
+        case 'bid': return openBid(t.dataset.lot, false);
+        case 'demo-bid': return openBid(t.dataset.lot, true);
         case 'deal': return openDeal(t.dataset.lot, t);
         case 'retry': return auction ? loadFeatured(auction.id) : loadAll();
         case 'feature': {

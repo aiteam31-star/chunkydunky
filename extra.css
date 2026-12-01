@@ -303,24 +303,21 @@ a.ofr-row:hover { border-color: var(--o-ink); transform: translateY(-2px); box-s
 .bauc .btn[disabled] { opacity: .5; }
 
 /* lots + side-by-side upcoming schedule */
-.bauc-lots { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
-@media (max-width: 1180px) {
-  .bauc-lots { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 8px; scrollbar-width: thin; }
-  .bauc-lots > .bauc-lot { flex: 0 0 250px; scroll-snap-align: start; }
-}
+.bauc-lots { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(255px, 1fr); gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 10px; scrollbar-width: thin; scrollbar-color: var(--o-ink) transparent; }
+.bauc-lots > .bauc-lot { scroll-snap-align: start; min-width: 0; }
 .bauc-lot { display: flex; flex-direction: column; border: 1.5px solid var(--o-line); border-radius: var(--o-r); background: #fbfaf7; overflow: hidden; transition: border-color .25s, transform .3s var(--o-ease); }
 .bauc-lot:hover { border-color: var(--o-ink); transform: translateY(-2px); }
 .bauc-lot[data-state="live"] { border-color: var(--o-ink); }
-.bauc-lot-img { position: relative; aspect-ratio: 1 / .86; background: var(--tile, #ebe8e1); }
-.bauc-lot-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 9% 10%; mix-blend-mode: multiply; }
+.bauc-lot-img { position: relative; aspect-ratio: 1 / .86; width: 100%; background: var(--tile, #ebe8e1); }
+.bauc-lot-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 10%; mix-blend-mode: multiply; }
 .bauc-lotno { position: absolute; left: 10px; top: 10px; font-family: var(--o-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--o-bg); background: var(--o-ink); padding: 4px 9px; border-radius: 999px; font-weight: 700; }
-.bauc-lot-body { padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.bauc-lot-body { padding: 16px; display: flex; flex-direction: column; gap: 9px; flex: 1; min-width: 0; }
 .bauc-brand { font-family: var(--o-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--o-grey); }
-.bauc-lot h4 { font-family: var(--o-display); font-weight: 400; text-transform: uppercase; font-size: 21px; line-height: 1.04; overflow-wrap: anywhere; color: var(--o-ink); }
+.bauc-lot h4 { font-family: var(--o-display); font-weight: 400; text-transform: uppercase; font-size: 21px; line-height: 1.04; word-break: normal; overflow-wrap: break-word; color: var(--o-ink); }
 .bauc-lot-desc { font-size: 12.5px; color: var(--o-text2); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bauc-chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 0; }
-.bauc-nums { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 8px; border-top: 1px solid var(--o-line); padding-top: 10px; }
-.bauc-nums dd { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; color: var(--o-ink); }
+.bauc-nums { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; border-top: 1px solid var(--o-line); padding-top: 10px; }
+.bauc-nums dd { font-weight: 600; font-size: 13px; white-space: nowrap; color: var(--o-ink); }
 .bauc-nums > div:nth-child(2) dd { font-family: var(--o-display); font-weight: 400; font-size: 19px; line-height: 1.05; color: var(--o-ink); letter-spacing: .01em; }
 .bauc-none { font-family: var(--o-body); font-size: 13px; font-weight: 400; color: var(--o-text2); }
 .bauc-end { font-size: 12.5px; color: var(--o-text2); line-height: 1.5; }
@@ -342,8 +339,8 @@ a.ofr-row:hover { border-color: var(--o-ink); transform: translateY(-2px); box-s
 .bauc-subh.sm { font-size: 22px; margin: 22px 0 8px; }
 .bauc-subnote { font-family: var(--o-mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--o-text2); }
 .bauc-olist { list-style: none; display: grid; grid-template-columns: 1fr; gap: 12px; }
-.bauc-ocard { border: 1.5px solid var(--o-line); border-radius: var(--o-r); padding: 16px 20px; display: grid; grid-template-columns: 44px 96px minmax(0, 1fr) auto; gap: 18px; align-items: center; background: var(--o-bg); transition: border-color .25s, transform .25s var(--o-ease); }
-.bauc-ocard:hover { border-color: var(--o-ink); transform: translateY(-2px); }
+.bauc-others .bauc-ocard { border: 1.5px solid var(--o-line); border-radius: var(--o-r); padding: 16px 20px; display: grid; grid-template-columns: 44px 96px minmax(0, 1fr) auto; gap: 18px; align-items: center; background: var(--o-bg); transition: border-color .25s, transform .25s var(--o-ease); }
+.bauc-others .bauc-ocard:hover { border-color: var(--o-ink); transform: translateY(-2px); }
 .bauc-oseq { font-family: var(--o-display); font-size: 28px; line-height: 1; color: var(--o-grey); text-align: center; }
 .bauc-oimg { width: 96px; height: 96px; border-radius: var(--o-r); background: var(--tile, #ebe8e1); overflow: hidden; display: grid; place-items: center; flex: none; }
 .bauc-oimg img { width: 100%; height: 100%; object-fit: contain; padding: 10%; mix-blend-mode: multiply; }
@@ -352,7 +349,7 @@ a.ofr-row:hover { border-color: var(--o-ink); transform: translateY(-2px); box-s
 .bauc-ohead { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .bauc-odate { font-family: var(--o-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--o-ink); font-weight: 700; }
 .bauc-obrand { font-family: var(--o-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--o-grey); }
-.bauc-ocard h4 { font-family: var(--o-display); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.02; overflow-wrap: anywhere; color: var(--o-ink); }
+.bauc-others .bauc-ocard h4 { font-family: var(--o-display); font-weight: 400; text-transform: uppercase; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.02; overflow-wrap: anywhere; color: var(--o-ink); }
 .bauc-ometa { font-size: 13px; color: var(--o-text2); line-height: 1.45; }
 .bauc-onums { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--o-line); }
 .bauc-onums > div { display: flex; flex-direction: column; gap: 1px; }
@@ -376,6 +373,8 @@ a.ofr-row:hover { border-color: var(--o-ink); transform: translateY(-2px); box-s
 .bauc-f input[type=text] { width: 100%; padding: 13px 15px; border: 1.5px solid var(--o-line); background: #fff; border-radius: 10px; font: inherit; color: var(--o-ink); }
 .bauc-f input[type=text]:focus { border-color: var(--o-ink); }
 .bauc-hint { font-size: 12.5px; color: var(--o-text2); line-height: 1.5; margin-top: 8px; }
+.bauc-paychips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.bauc-paychips .chip { font-size: 11.5px; padding: 6px 12px; }
 .bauc-money { display: flex; align-items: center; border: 1.5px solid var(--o-line); border-radius: 10px; padding: 0 16px; background: #fff; }
 .bauc-money:focus-within { border-color: var(--o-ink); }
 .bauc-money span { font-size: 22px; color: var(--o-text2); margin-right: 8px; font-weight: 600; }
@@ -411,7 +410,7 @@ a.ofr-row:hover { border-color: var(--o-ink); transform: translateY(-2px); box-s
   .ofr-thread { grid-template-columns: 1fr; }
   .ofr-side { position: static; }
   .bauc-top { grid-template-columns: 1fr; }
-  .bauc-ocard { grid-template-columns: 36px 84px minmax(0, 1fr); gap: 14px; }
+  .bauc-others .bauc-ocard { grid-template-columns: 36px 84px minmax(0, 1fr); gap: 14px; }
   .bauc-oact { grid-column: 1 / -1; align-items: flex-start; }
 }
 @media (max-width: 640px) {
@@ -432,7 +431,7 @@ a.ofr-row:hover { border-color: var(--o-ink); transform: translateY(-2px); box-s
   .bauc-cd { gap: 6px; }
   .bauc-cd > div { padding: 12px 2px 8px; }
   .bauc-facts dd { font-size: 14px; }
-  .bauc-ocard { grid-template-columns: 72px minmax(0, 1fr); padding: 14px; gap: 12px; }
+  .bauc-others .bauc-ocard { grid-template-columns: 72px minmax(0, 1fr); padding: 14px; gap: 12px; }
   .bauc-oseq { display: none; }
   .bauc-oimg { width: 72px; height: 72px; }
   .bauc-oact .btn { width: 100%; }
