@@ -309,7 +309,7 @@ function ProductCard(p, i = 0) {
     <div class="kinfo" data-action="open-product" data-id="${id}">
       <small>${esc(p.brand)}</small>
       <h3>${esc(p.name)}</h3>
-      <div class="kprice"><strong>${inr(p.price)}</strong>${p.retail ? `<s>${inr(p.retail)}</s>` : ''}</div>
+      <div class="kprice"><strong>${inr(p.price)}</strong>${window.BNL_trend ? safe(() => BNL_trend.chip(p)) : ''}${p.retail ? `<s>${inr(p.retail)}</s>` : ''}${d > 0 ? `<b>${d}% off</b>` : ''}</div>
     </div>
   </article>`;
 }
@@ -1757,7 +1757,7 @@ function renderSearch(q) {
   if (!matches.length) { box.innerHTML = `<p style="padding:22px 10px;color:#55555a" role="status">No pieces match “${esc(q)}”. Try a brand like Nike, Gucci or Rolex.</p>`; return; }
   const top = (q ? matches : CAT.list.filter((p) => p.days <= 2)).slice(0, 6);
   box.innerHTML = (q || !top.length ? '' : '<div class="eyebrow" style="padding:6px 10px 10px">Just dropped</div>')
-    + top.map((p) => `<button class="sr-row" data-action="open-product" data-id="${esc(p.id)}">${img(p.img, 160, p.name)}<span><small>${esc(p.brand)} · ${esc(p.seller ? p.seller.name : '')}</small><strong>${esc(p.name)}</strong></span><span class="p">${inr(p.price)}</span></button>`).join('')
+    + top.map((p) => `<button class="sr-row" data-action="open-product" data-id="${esc(p.id)}">${img(p.img, 160, p.name)}<span><small>${esc(p.brand)} · ${esc(p.seller ? p.seller.name : '')}</small><strong>${esc(p.name)}</strong></span><span class="p">${inr(p.price)} ${window.BNL_trend ? safe(() => BNL_trend.chip(p)) : ''}</span></button>`).join('')
     + (q ? `<button class="btn btn-dark sr-all" data-action="search-all" data-q="${esc(q)}">See all ${matches.length} result${matches.length === 1 ? '' : 's'} ${ICON.arrow}</button>` : '');
 }
 function applySearch(q) {

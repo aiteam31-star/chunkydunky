@@ -910,8 +910,11 @@ main:focus{outline:none}
 .kinfo{padding-top:10px}
 .kinfo small{display:block;font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--grey)}
 .kinfo h3{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;margin:2px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kprice{font-size:13px;display:flex;gap:8px;align-items:baseline}
+.kprice{font-size:13px;display:flex;gap:4px 7px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.kprice strong{font-size:14px;font-weight:700}
 .kprice s{color:var(--grey);font-size:12px}
+.kprice b{font-size:11.5px;color:var(--ok);font-weight:700}
+.kprice .ptr{font-size:10.5px;padding:2px 7px}
 .car{position:relative}
 .car-track{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .car-track::-webkit-scrollbar{display:none}
